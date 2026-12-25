@@ -185,7 +185,7 @@ export function makeHouse({ THREE, scene, TOWN, T, FIG, Tn, arms, onBone, PROPS,
     stones(t) { tess.run(t - 2.8, 2.5, 'images/dog.jpg'); }, exit() { } };
   const fitH = (H, D) => 2 * Math.atan(H / 2 / D) / D2R * Math.max(1, (innerHeight / innerWidth) * 0.92);
   let pIn = { wet: 1, got: [], t0: 0 };
-  const stWall = { key: 'wall', title: W.wall.title, line: W.wall.line, quote: W.wall.quote, img: 'images/wall.jpg', tPlate: 9.8, tMelt: 11.2, tEnd: 17.5, holdAt: 9.4, hideMe: true,
+  const stWall = { key: 'wall', title: W.wall.title, line: W.wall.line, quote: W.wall.quote, img: 'images/wall.jpg', tPlate: 9.2, tMelt: 10.4, tEnd: 14.5, holdAt: 9.4, hideMe: true,
     ready: (s, me, E) => E.on && s > LEN - 5.5, enter(me) { this.plated = false; this.said = {}; dust.visible = false; }, reset() { this.plated = false; this.said = {}; drawPatch(1, 0, 0, 0); dust.material.opacity = 0; dust.visible = false; kit.visible = true; for (const f of [master, mate, lad, girl2]) f.visible = true; },
     update(t, dt, me) { const c = this.ctx, wet = c.G.wet, got = [...c.G.got], say = (k, who, text, secs) => { if (!this.said[k]) { this.said[k] = true; c.say(speaker(who), text, secs); } };
       const leave = sstep(6.2, 8.2, t), gone = t > 8.4; roomIdle(c.time, t < 2.2 ? 1 : 0); if (t > 3.6 && t < 5.0) { Tn(master, 'upperarmR', -120, 30, 0); Tn(master, 'forearmR', -30); }

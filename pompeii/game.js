@@ -16,6 +16,8 @@ import { BOX, classOf, makeRoute, PLACES } from './plan.js';
 import { makeLife } from './life.js';
 import { makeHouse, makeProps } from './fresco.js';
 import { W } from './words.js';
+import { makeBrush } from './brush.js';
+const BRUSH = makeBrush(window.Sound);
 
 const $ = id => document.getElementById(id), SND = window.Sound, V3 = THREE.Vector3, C = c => new THREE.Color(c), D2R = Math.PI / 180;
 const map = await (await fetch('map.json')).json();
@@ -132,7 +134,7 @@ function reset() {
   Object.assign(me, { x, z, yaw: Math.atan2(p.dx, -p.dz), vy: 0, air: false, speed: 0, y: hAt(x, z) }); progS = 0.5;
   Object.assign(E, { e: 0, on: false, t: 0, beats: 0, hold: null, liveT: 0 });
   Object.assign(G, { got: new Set(), cushion: false, wet: 1, hits: 0, stage: 0 }); wp = null; look = null; quake = 0; cushion.visible = false;
-  for (const st of STAGES) st.reset(); HOUSE.reset(); LIFE.reset(); PROPS.setTray(tray, []); syncPips();
+  for (const st of STAGES) { st.reset(); st.painted = false; } HOUSE.reset(); LIFE.reset(); PROPS.setTray(tray, []); syncPips();
   camera.position.set(me.x - p.dx * 5.5, me.y + 2.8, me.z - p.dz * 5.5);
   $('plate').classList.remove('show'); $('melt').classList.remove('show', 'stones'); $('tess').style.display = 'none';
   document.body.classList.remove('melting'); $('goal').style.display = 'none'; $('wet').style.display = 'none';
@@ -219,6 +221,7 @@ function update(dt) {
     /* ---- the three stagings (Neo -> Dog -> Painters' Room) ---- */
     const next = STAGES[G.stage];
     if (next && state === 'play' && next.ready(progS, me, E)) { state = 'way'; wp = next; wpT = 0; me.speed = 0; $('melt').src = wp.img; bubble.classList.remove('show'); $('warn').classList.remove('show'); $('plate').classList.remove('show'); E.liveT = 0; SND.whoosh(0.07); wp.enter(me); }
+    if (state === 'way' && wp.key === 'wall' && !wp.painted && wpT > 2.6) { if (!BRUSH.on) BRUSH.open([...G.got], G.wet > 0 ? 11 : 6, cov => { wp.painted = true; SC.gain(Math.round(cov * 40) * 10, cov > .9 ? 'A masterpiece!' : 'Painted in a hurry', 3); quake = 2.4; boom(0.7); }); BRUSH.step(dt); if (BRUSH.on) return; }      /* the clock of the scene waits while she paints */
     if (state === 'way') { wpT += dt; if (wp.key !== 'wall' && wpT > 1.4 && wpT < wp.tEnd - 1.45 && RUN.tap()) wpT = wp.tEnd - 1.45; if (window.__road.holdStage) wpT = Math.min(wpT, wp.holdAt); wp.update(wpT, dt, me);
       if (wpT > wp.tPlate && !wp.plated) { wp.plated = true; SC.award(wp.title, null, wp.title); plate(wp.title, wp.line, wp.quote); }
       if (wp.stones) wp.stones(wpT); else if (wpT > wp.tMelt && wpT < wp.tEnd - 1.4) { $('melt').classList.add('show'); document.body.classList.add('melting'); }

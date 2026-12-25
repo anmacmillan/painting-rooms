@@ -34,7 +34,7 @@ export const W = {
   dog: { title: 'The guard dog', line: 'Mosaic in the doorway of the House of Paquius Proculus (I 7, 1), Via dell’Abbondanza · still in place', quote: 'A picture set stone by stone', bark: 'Rrrowf! Rrrowf!' },
   neo: { title: 'Terentius Neo and his wife', line: 'Painted on a wall of his house, VII 2, 6, on the Via Stabiana · Naples, Museo Archeologico Nazionale, inv. 9058', quote: 'She holds wax tablets and a pen; he holds a scroll' },
   wall: { title: 'The room the painters left', line: 'House of the Painters at Work (IX 12, 9), Pompeii · the middle picture was never painted', quote: '“These colours, when they are carefully laid on stucco still wet, do not fade but are permanent.” Vitruvius 7.3',
-    wetLine: 'Still wet! Good girl. The black first, for the outline.', dryLine: 'Too late: it has dried. Colour will not hold on dry plaster. It must be cut out and laid again.', quakeLine: 'The roof! Stones on the roof!', leaveLine: 'Put the pots down. Leave the wall. Out, all of us.' },
+    wetLine: 'Still wet! Good girl. The black first, for the outline.', dryLine: 'It has dried! Never mind: a small fresh patch. Be quick!', quakeLine: 'The roof! Stones on the roof!', leaveLine: 'Put the pots down. Leave the wall. Out, all of us.' },
   /* The eruption sequence from Pliny 6.16 and 6.20 (Firth 1900). Beat 0 turns the view to the mountain; beats 1-3 appear live as she runs home so she never loses her bearings. */
   beats: [
     { e: 0, secs: 4.4, tilt: 28, fov: 72, title: 'About the seventh hour', line: PLINY, quote: '“In likeness and form it more closely resembled a pine-tree than anything else, for what corresponded to the trunk was of great length and height, and then spread out into a number of branches.”' },
