@@ -12,6 +12,7 @@ export const ROAD = [
   ['delft', 'vermeer/street.html', 'Delft', '1658', 'A Walk in Delft', 'Vermeer', 'vermeer/images/little_street.jpg'],
   ['vermeer', 'vermeer/thief.html', 'Delft', '1665', 'The Pearl Thief', 'Vermeer', 'vermeer/images/pearl.jpg'],
   ['piranesi', 'piranesi/street.html', 'Rome', '1761', 'The Imaginary Prisons', 'Piranesi', 'piranesi/images/drawbridge_1761.jpg'],
+  ['nightmare', 'nightmare/', 'London', '1781', 'The Nightmare', 'Fuseli', 'nightmare/thumb.jpg'],
   ['hokusai', 'hokusai/street.html', 'Edo', '1831', 'Under the Wave', 'Hokusai', 'hokusai/thumb.jpg'],
   ['turner', 'turner/street.html', 'Maidenhead', '1844', 'Rain, Steam and Speed', 'Turner', 'turner/images/rain_steam_speed.jpg'],
   ['kuniyoshi', 'kuniyoshi/street.html', 'Edo', '1844', 'The Ruined Palace', 'Kuniyoshi', 'kuniyoshi/thumb.jpg'],

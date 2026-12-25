@@ -11,6 +11,7 @@ export const ASK = {
   delft: ['Which city did Vermeer live in?', 'Delft', 'Rome', 'Vienna'],
   vermeer: ['What does Vermeer’s girl wear in her ear?', 'A pearl', 'A cherry', 'A bell'],
   piranesi: ['Were Piranesi’s prisons real?', 'No, he dreamed them up', 'Yes, he lived in one', 'Yes, on the moon'],
+  nightmare: ['What is the “mare” in nightmare?', 'A spirit that sits on sleepers', 'A horse', 'A bad supper'],
   hokusai: ['Which mountain hides behind the Great Wave?', 'Mount Fuji', 'Vesuvius', 'Everest'],
   turner: ['What rushes out of Turner’s rain?', 'A train', 'A dragon', 'A whale'],
   kuniyoshi: ['What monster does the witch call up?', 'A giant skeleton', 'A giant cat', 'A giant crab'],
