@@ -1,6 +1,6 @@
 /* Giverny, 1899: the footbridge as one still view, after The Japanese Footbridge (National Gallery of Art, Washington).
    Canvas coordinates are 1400 x 1129. The horizon at y = 300 makes the far handrail fall where Monet put it. */
-import { THREE, studio } from './stroke.js';
+import { THREE, studio } from '../common/stroke.js';
 const Q = new URLSearchParams(location.search), F = 1300, HZ = 300, EYE = 1.9;
 const [brush, img] = await Promise.all([new THREE.TextureLoader().loadAsync('still/brush.png'), new THREE.ImageLoader().loadAsync('giverny/colour.png')]);
 brush.generateMipmaps = true; brush.minFilter = THREE.LinearMipmapLinearFilter; brush.anisotropy = 4;

@@ -37,7 +37,7 @@ void main(){ if(vW.y<uClip) discard; vec3 b=texture2D(tB,vUv).rgb; if(b.g<.5) di
     function size(s = 2) { const w = innerWidth, h = innerHeight; ren.setPixelRatio(s); ren.setSize(w, h, false); rt?.dispose(); rt = new THREE.WebGLRenderTarget(w * s, h * s, { minFilter: THREE.LinearFilter }); post.uniforms.t.value = rt.texture; post.uniforms.r.value.set(w * s, h * s); }
     function draw(x = 0, y = EYE, z = 0) { const H = y1 - y0, W = H * innerWidth / innerHeight, m = (x0 + x1) / 2; cam.matrixWorld.makeTranslation(x, y, z); cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); proj(cam, m - W / 2, m + W / 2, y0, y1);
       rcam.matrixWorldInverse.multiplyMatrices(cam.matrixWorldInverse, flip); rcam.matrixWorld.copy(rcam.matrixWorldInverse).invert(); proj(rcam, ...rwin); RP.multiplyMatrices(rcam.projectionMatrix, cam.matrixWorldInverse);
-      const wat = scene.children.filter(o => o.name === 'water'); wat.forEach(o => o.visible = false); U.uClip.value = 0; ren.setRenderTarget(refl); ren.clear(); ren.render(scene, rcam); wat.forEach(o => o.visible = true); U.uClip.value = -99; ren.setRenderTarget(rt); ren.clear(); ren.render(scene, cam); ren.setRenderTarget(null); ren.render(ps, cam); }
+      const wat = scene.children.filter(o => o.name === 'water'); if (wat.length) { wat.forEach(o => o.visible = false); U.uClip.value = 0; ren.setRenderTarget(refl); ren.clear(); ren.render(scene, rcam); } wat.forEach(o => o.visible = true); U.uClip.value = -99; ren.setRenderTarget(rt); ren.clear(); ren.render(scene, cam); ren.setRenderTarget(null); ren.render(ps, cam); }
     return { size, draw }; }
   return { R, rr, G, mix, cl, V, at, gd, on, vary, mixc, scene, U, set, main, dab, strokes, under, quadT, layGround, line, refl, RP, show };
 }
