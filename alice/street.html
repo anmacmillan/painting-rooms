@@ -49,6 +49,7 @@
 <script src="../common/sound.js"></script>
 <script src="../common/run.js"></script>
 <script src="../common/lead.js"></script>
+<script>window.RUNS = true;</script>
 <script type="module">
 import * as THREE from 'three';
 import { makeFigures } from '../common/figure.js';
@@ -320,8 +321,8 @@ function coin(G, x, y, z) { const g = new THREE.Group(), mats = [ENG.keepColour(
   for (const zz of [0.022, -0.022]) { const d = new THREE.Mesh(new THREE.CircleGeometry(0.11, 5), mats[1]); d.position.z = zz; if (zz < 0) d.rotation.y = Math.PI; g.add(d); }
   g.userData = { x, z, y, ph: SC.picks.length * 1.7, mats, pop: 0 }; g.position.set(x, y, z); G.add(g); SC.picks.push(g); return g; }
 const fieldCoins = new THREE.Group(), gardenCoins = new THREE.Group(); fieldG.add(fieldCoins); gardenG.add(gardenCoins);
-for (let i = 0; i < 11; i++) { const z = -36 - i * 5, x = 2.4 * Math.sin(i * 0.8); coin(fieldCoins, x, ground(x, z) + (i % 4 === 3 ? 2.0 : 0.85), z); }
-for (let y = -8, k = 0; y > Y_H + 8; y -= 4.2, k++) { const x = 2.3 * Math.sin(k * 0.83), z = WZ + 2.1 * Math.cos(k * 1.31); if (ledges.some(l => Math.abs(l.y - y) < 2.6 && x > l.x0 - 0.7 && x < l.x1 + 0.7 && z > l.z0 - 0.7 && z < l.z1 + 0.7)) continue; coin(wellG, x, y, z); }
+for (let i = 0; i < 26; i++) { const z = -2 - i * 3.4, x = 2.4 * Math.sin(i * 0.8); coin(fieldCoins, x, ground(x, z) + (i % 4 === 3 ? 2.0 : 0.85), z); }
+for (let y = -8, k = 0; y > Y_H + 8; y -= 1.9, k++) { const x = 2.3 * Math.sin(k * 0.36), z = WZ + 2.1 * Math.cos(k * 0.36); if (ledges.some(l => Math.abs(l.y - y) < 2.6 && x > l.x0 - 0.7 && x < l.x1 + 0.7 && z > l.z0 - 0.7 && z < l.z1 + 0.7)) continue; coin(wellG, x, y, z).userData.well = true; }
 shrooms.forEach(([x, z, h, r], i) => { coin(gardenCoins, x, Y_H + h + 2.3 + i * 0.5, z); coin(gardenCoins, x + 0.2, Y_H + h + 3.6 + i * 0.9, z - 0.8); });
 for (const [x, z, y] of [[0, -304, 0.85], [-2, -308, 0.85], [-3.5, -322, 0.85], [-2, -328, 2.0], [0, -333, 0.85], [6, -344, 0.85], [-7, -352, 0.85], [2, -358, 2.0]]) coin(queenCoins, x, Y_H + y, z);
 for (const z of [-146, -152, -178, -183, -200, -206, -212, -218, -224]) coin(gardenCoins, pathX(z) + Math.sin(z) * 0.7, Y_H + (z % 4 === 0 ? 2.0 : 0.85), z);
@@ -426,7 +427,7 @@ function reset() {
 function begin() { if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   SND.start({ chords: [[48, 60, 64, 67, 72], [45, 57, 60, 64, 69], [41, 53, 57, 60, 65], [43, 55, 59, 62, 67]], scale: [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84] }); SND.setMuted(muted); reset(); SC.start(); state = 'play';
   $('title').classList.add('hidden'); $('end').classList.add('hidden');
-  tell('“Alice was beginning to get very tired of sitting by her sister on the bank…”   ' + (matchMedia('(pointer: coarse)').matches ? 'Drag to run and turn · second finger to leap' : 'Arrow keys to run and turn · space to leap'), 8);
+  tell('“Alice was beginning to get very tired of sitting by her sister on the bank…”   ' + (matchMedia('(pointer: coarse)').matches ? 'she runs by herself · drag to steer · tap to leap' : 'Arrow keys to run and turn · space to leap'), 8);
   rb.mode = 'pass'; rb.tx = RS[0]; rb.tz = RS[1]; rb.v = 9; setTimeout(() => { if (state === 'play' && act === 1) say(rabbit, '“Oh dear! Oh dear! I shall be late!”', 4); }, 700);
 }
 
@@ -473,7 +474,7 @@ function update(dt) {
   const jump = (keys.has('Space') || touch.jump) && playing;
   me.S += (me.Sw - me.S) * Math.min(1, dt * 2.2); if (Math.abs(me.Sw - me.S) < 0.004) me.S = me.Sw; const S = me.S;
   if (state === 'title') { meG.visible = false; }
-  else if (act === 2 && state !== 'tab') fall(dt, turn, go, jump);
+  else if (act === 2 && state !== 'tab') fall(dt, turn, window.__auto ? go - 1 : go, jump);
   else {
     meG.visible = true; go = Math.max(go, -0.5);
     const goalAt = playing ? nextPlace() : null, ld = LD.step(me, goalAt, turn, go, dt); me.yaw += turn * (S > 1.5 ? 1.7 : 2.3) * dt * (me.air ? 0.6 : 1) + ld.yaw;

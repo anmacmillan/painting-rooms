@@ -384,7 +384,7 @@ let nag = 0, gateSay = 0;
 const guide = makeGuide({ THREE, scene, map, nearest, at, LEN, blocked, groundY: () => LAND, wet: (x, z) => !dry(x, z), bounds: B,
   places: [{ n: 'The Little Street', x: at(S_LITTLE).x, z: at(S_LITTLE).z, s: S_LITTLE }, { n: 'Markt', x: at(S_MARKT).x, z: at(S_MARKT).z, s: S_MARKT }, { n: 'The Milkmaid', x: at(S_MILK).x, z: at(S_MILK).z, s: S_MILK }, { n: 'The painter\'s house', x: at(LEN - 2).x, z: at(LEN - 2).z, s: LEN - 2 }],
   style: { board: '#e8e0cc', ink: '#1c2a44', post: '#4a3a2c', land: '#4a3f36', water: '#5f8296', house: '#7a4a3a', street: '#d9c9a0' } });
-let state = 'title', time = 0, muted = false, endT = 0, birdS = S_START + 14, birdV = 0, birdY = 3, thT = 0, wasPerched = false, wpT = 0, wp = null, seen = {}, bubbleG = null, bubbleT = 0, hop = 0, headTurn = 0;
+let snatchT = -9, snatchN = 0, state = 'title', time = 0, muted = false, endT = 0, birdS = S_START + 14, birdV = 0, birdY = 3, thT = 0, wasPerched = false, wpT = 0, wp = null, seen = {}, bubbleG = null, bubbleT = 0, hop = 0, headTurn = 0;
 const me = { x: 0, z: 0, y: 0, vy: 0, yaw: 0, air: false, ph: 0, speed: 0, lean: 0 }, keys = new Set(), stick = { id: null, x0: 0, y0: 0, dx: 0, dy: 0 }, held = { jump: false };
 const plate = (title, line) => { SC.award(title, null, title); $('plate').innerHTML = `<i>${title}</i><span>${line}</span>`; $('plate').classList.add('show'); };
 const bubble = $('bubble'); function say(g, text, secs) { bubble.textContent = text; bubble.classList.add('show'); bubbleG = g; bubbleT = time + (secs || 3.5); }
@@ -426,8 +426,8 @@ function update(dt) {
     const prog = nearest(me.x, me.z), sEnd = LEN - 3;
 
     // the magpie: always a little ahead, perching to wait if she falls behind, and at each place where a painting is staged
-    if (state === 'play') { const gap = birdS - prog.s; let hold = false; for (const k in WAY) if (!seen[k] && birdS >= WAY[k].s) hold = true;
-      const want = (birdS >= sEnd || hold ? 0 : gap < 10 ? 14 : gap < 22 ? 9.5 : gap < 36 ? 4 : 0) * rb.k; birdV += (want - birdV) * Math.min(1, dt * 2.5); birdS = Math.min(sEnd, birdS + birdV * dt);
+    if (state === 'play') { const gap = birdS - prog.s; if (gap < 6 && time - snatchT > 5 && birdS < LEN - 25) { snatchT = time; snatchN++; birdS += 17; birdV = 16; SC.gain(30 + 10 * Math.min(5, snatchN), ['Nearly! A tail feather!', 'So close!', 'You brushed her wing!', 'Another feather!'][snatchN % 4], 2); SND.whoosh(0.1); say(bird, 'Tchak-tchak-tchak!', 1.6); } let hold = false; for (const k in WAY) if (!seen[k] && birdS >= WAY[k].s) hold = true;
+      const want = (birdS >= sEnd || hold ? 0 : gap < 10 ? (time - snatchT < 2 ? 14 : 8.2) : gap < 22 ? 9.5 : gap < 36 ? 4 : 0) * rb.k; birdV += (want - birdV) * Math.min(1, dt * 2.5); birdS = Math.min(sEnd, birdS + birdV * dt);
       if (want === 0 && !hold && birdS < sEnd && time > hop) { hop = time + 6; SND.bell(9, 0.05); SND.bell(10, 0.05, 0.12); } }
     if (state === 'theft') {       // the opening: she stands with the pearl at her ear; the magpie stoops from the gables, takes it and is away up the street
       thT += dt; const T = thT, f0 = Math.sin(me.yaw), f1 = -Math.cos(me.yaw), rx = -f1, rz = f0, sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };

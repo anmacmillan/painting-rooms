@@ -392,7 +392,7 @@ function update(dt) {
     }
   } else {
     /* ---- the same view twice: Monet's easel, then Renoir's ---- */
-    tT += dt; const hold = window.__road.dbg.hold;
+    tT += dt * (window.HURRY ? HURRY() : 1); const hold = window.__road.dbg.hold;
     if (state === 'monet') {
       if (hold) tT = Math.min(tT, 3.0);
       setMode('A'); lerpTo(CAMM.pos, CAMM.look, CAMM.fov, 1);
