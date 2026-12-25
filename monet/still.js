@@ -26,7 +26,7 @@ void main(){ vec4 vp=viewMatrix*vec4(iP,1.); vec3 dv=normalize((viewMatrix*vec4(
  vp.xyz+=dv*q.x*iS.x+ac*q.y*iS.y; vC=iC; vR=iS.w; vW=iP; vUv=(vec2(mod(iS.z,4.),floor(iS.z/4.))+.02+.96*(q+.5))/4.; gl_Position=projectionMatrix*vp; }`;
 const FRAG = `uniform sampler2D tB; uniform float uClip; varying vec2 vUv; varying vec3 vC,vW; varying float vR;
 void main(){ if(vW.y<uClip) discard; vec3 b=texture2D(tB,vUv).rgb; if(b.g<.5) discard;
- vec3 c=vC*(.90+.17*b.r)+(b.b-.5)*vec3(.10,.075,.03)+(b.r-.5)*vec3(.02,.03,.05); gl_FragColor=vec4(c,b.r*.8+.1+.1*vR); }`;
+ vec3 c=vC*(.90+.17*b.r)+(b.b-.5)*vec3(.10,.075,.03)+(b.r-.5)*vec3(.02,.03,.05); float D=-vW.z; c*=mix(vec3(.84,.91,.97),vec3(1.05,1.03,.97),smoothstep(5.,14.,D)); c=mix(c,vec3(.70,.71,.55),.13*smoothstep(60.,120.,D)*step(D,200.)); gl_FragColor=vec4(c,b.r*.8+.1+.1*vR); }`;
 const U = { tB: { value: brush }, uClip: { value: -99 }, uT: { value: 0 } };
 const quad = new THREE.PlaneGeometry(1, 1);
 function strokesMesh(S, mat) { const g = new THREE.InstancedBufferGeometry(); g.index = quad.index; g.setAttribute('position', quad.attributes.position);
@@ -61,28 +61,28 @@ for (let i = 0; i < 5200; i++) { const x = rr(-800, 2200), y = 400 - 1800 * R() 
 const TOP = [[-900, 250], [-250, 270], [80, 285], [180, 235], [250, 205], [330, 190], [410, 215], [480, 178], [545, 205], [590, 215], [660, 170], [760, 150], [900, 108], [1080, 65], [1220, 40], [1370, 15], [1700, -20], [2300, 0]];
 const topAt = x => { for (let i = 1; i < TOP.length; i++) if (x < TOP[i][0]) { const [a, b] = [TOP[i - 1], TOP[i]]; return mix(a[1], b[1], (x - a[0]) / (b[0] - a[0])); } return 0; };
 { const t = []; for (let x = -900; x < 2300; x += 20) t.push(...quadT(at(x, 378, 134), at(x + 20, 378, 134), at(x + 20, topAt(x + 20) + 22, 134), at(x, topAt(x) + 22, 134))); under(t, [.42, .41, .17]); }
-for (let row = 0; row < 6; row++) for (let x = -880 + row * 23; x < 2250; x += rr(40, 88)) {
-  const d = 132 - row * 4.4, tp = topAt(x), low = row > 4, y0 = low ? rr(322, 350) : mix(tp + 34, 318, row / 4.4) + G() * 24, r = rr(38, 78) * (low ? .55 : 1), key = low ? 'bush' : 'bank', tilt = rr(-.6, .6), tone = G() * .24, green = Math.max(0, G() + .15) * .5, big = rr(.75, 1.35);
+for (let row = 0; row < 6; row++) for (let x = -880 + row * 23; x < 2250; x += rr(46, 96)) {
+  const d = 132 - row * 4.4, tp = topAt(x), low = row > 4, y0 = low ? rr(322, 350) : mix(tp + 34, 318, row / 4.4) + G() * 24, r = rr(48, 98) * (low ? .55 : 1), key = low ? 'bush' : 'bank', tilt = rr(-.6, .6), tone = G() * .24, green = Math.max(0, G() + .15) * .5, big = rr(1.1, 1.9), lum = .10 * Math.sin(x * .0062 + 1.2) + .07 * Math.sin(x * .017 + row);
   for (let i = 0, n = Math.round(r * 1.75 / big); i < n; i++) { const a = R() * 6.283, q = Math.sqrt(R()), nx = Math.cos(a) * q, ny = Math.sin(a) * q, nz = Math.sqrt(1 - q * q);
-    const l = nx * -.5 + ny * .8 + nz * .12, lit = cl(.46 + .55 * l + tone); let c = vary(col(key, lit, .14), .03);
-    if (l < -.12 && R() < .62) { const k = rr(.18, .55); c = [mix(c[0], .27, k), mix(c[1], .33, k), mix(c[2], .17, k)]; }
-    c = [c[0] * (1 - .20 * green), c[1] * (1 - .03 * green), c[2] * (1 + .25 * green)]; const u = R() < .16 ? .5 : 1;
+    const l = nx * -.5 + ny * .8 + nz * .12, lit = cl(.40 + .62 * l + tone * .7 + lum); let c = vary(col(key, lit, .06), .016);
+    if (l < -.05) { const k = cl(-l * 1.1 + .08) * rr(.6, 1); c = [mix(c[0], .33, k), mix(c[1], .37, k), mix(c[2], .20, k)]; } else if (l > .5) c = [c[0] + .05, c[1] + .045, c[2] + .01];
+    c = c.map((v, q) => v * [.90, .905, .93][q]); c = [c[0] * (1 - .20 * green), c[1] * (1 - .03 * green), c[2] * (1 + .25 * green)]; const u = R() < .16 ? .5 : 1;
     dab(at(x + nx * r, y0 - ny * r * .95, d - nz * 3), V(nx * .7 + tilt + G() * .5, .6 + G() * .7, 0), rr(1.5, 3.6) * big * u, rr(.6, 1.5) * big * u, c); } }
-for (let i = 0; i < 260; i++) { const x = 760 + 1300 * R(); dab(at(x, rr(topAt(x) + 40, 345), 108.6), V(1, G(), 0), rr(.7, 1.6), rr(.4, .8), vary([.24, .30, .20], .05)); }
+for (let i = 0; i < 330; i++) { const x = 560 + 1500 * Math.sqrt(R()), y = rr(topAt(x) + 40, 350); dab(at(x, y, 108.6), V(1, G() * .6, 0), rr(.8, 2), rr(.5, 1), vary(R() < .7 ? [.36, .40, .29] : [.42, .48, .47], .04)); }
 for (let i = 0; i < 46; i++) { const x = rr(-300, 1000), y = rr(topAt(x) + 25, 330); if (R() < .5) dab(at(x, y, 109), V(.1 * G(), 1, 0), rr(1.2, 2.6), .5, vary(col('bush', .97), .04)); }
 for (const [x, y, h] of [[172, 318, 62], [228, 300, 60], [302, 290, 58], [124, 335, 40], [885, 215, 62], [548, 205, 40]]) for (let i = 0; i < 9; i++) dab(at(x + G() * 11, y + G() * h * .6, 108.5), V(G() * .5, 1, 0), rr(1.2, 2.4), rr(.6, 1.1), vary(col('sky', .7), .03));
-for (let i = 0; i < 900; i++) { const x = rr(-880, 2250); dab(at(x, rr(360, 385), 107), V(1, G() * .06, 0), rr(1.6, 4), rr(.3, .6), vary(col('shore', R(), .2), .03)); }
+for (let i = 0; i < 900; i++) { const x = rr(-880, 2250); dab(at(x, rr(360, 385), 107), V(1, G() * .06, 0), rr(1.6, 4), rr(.3, .6), vary(R() < .35 ? [.89, .77, .50] : col('shore', .3 + .7 * R(), .2), .03)); }
 
 /* ---------- islet ---------- */
 const IC = V((628 - 700) / F * 18, .45, -18.4), IRX = 3.75, IRZ = 4.7, isl = (a, q = 1, h = .45) => V(IC.x + Math.cos(a) * IRX * q, h, IC.z + Math.sin(a) * IRZ * q);
 { const t = [], s = []; for (let i = 0; i < 48; i++) { const a = i / 48 * 6.2832, b = (i + 1) / 48 * 6.2832; t.push(IC, isl(a), isl(b)); s.push(...quadT(isl(a), isl(b), isl(b, .95, -.05), isl(a, .95, -.05))); } under(t, [.42, .36, .32]); under(t.map(v => v.clone().setY(.39)), [.10, .11, .085]); under(s, [.14, .13, .09]); }
-for (let i = 0; i < 1500; i++) { const a = R() * 6.283, q = Math.sqrt(R()) * .97, p = isl(a, q, .46 + .015 * R()); dab(p, V(1, 0, G() * .35), rr(.3, .65), rr(.12, .24), col('deck', .55 + .2 * Math.sin(a) + G() * .1, .25), V(0, 1, 0)); }
+for (let i = 0; i < 1500; i++) { const a = R() * 6.283, q = Math.sqrt(R()) * .97, p = isl(a, q, .46 + .015 * R()); dab(p, V(1, 0, G() * .35), rr(.5, 1.1), rr(.14, .26), vary(col('deck', .62 + .16 * Math.sin(a), .10), .015), V(0, 1, 0)); }
 for (let i = 0; i < 620; i++) { const a = rr(-.15, 3.3), v = R(), p = isl(a, 1.01 - v * .05, .45 - v * .42); dab(p, V(-Math.sin(a) * IRX, 0, Math.cos(a) * IRZ), rr(.35, .7), rr(.07, .13), v < .28 ? vary(col('deck', .6), .04) : col('hullIslet', .75 - v * .7)); }
 
 /* ---------- foliage helper: leaf dabs in clumps ---------- */
-function clump(c, rad, n, key, len, wid, droop = 0, light = .45) { for (let i = 0; i < n; i++) { const a = R() * 6.283, b = Math.acos(2 * R() - 1), q = Math.cbrt(rr(.25, 1)), o = V(Math.sin(b) * Math.cos(a), Math.cos(b), Math.sin(b) * Math.sin(a));
+function clump(c, rad, n, key, len, wid, droop = 0, light = .45) { for (let i = 0; i < n; i++) { const a = R() * 6.283, b = Math.acos(2 * R() - 1), q = rr(.15, 1) ** .7 * (R() < .12 ? 1.25 : 1), z = R() < .35 ? rr(.35, .6) : R() < .82 ? rr(.7, 1.2) : rr(1.4, 2), o = V(Math.sin(b) * Math.cos(a), Math.cos(b), Math.sin(b) * Math.sin(a));
     const lit = light + .34 * o.dot(SUN) + G() * .18, dir = V(o.x * .7 + G() * .6, o.y * .4 + G() * .5 - droop, 0);
-    dab(c.clone().add(o.multiplyScalar(q).multiply(rad)), dir, len * (R() < .3 ? .55 : rr(.7, 1.5)), wid * rr(.6, 1.5), vary(R() < .05 ? [.36, .45, .42] : col(key, lit, .16), .03)); } }
+    dab(c.clone().add(o.multiplyScalar(q).multiply(rad)), dir, len * z * rr(.8, 1.2), wid * z ** .7 * rr(.75, 1.3), vary(R() < .06 ? [.33, .42, .38] : col(key, lit, .12), .03)); } }
 
 /* ---------- the tree on the islet ---------- */
 { const T = 18.2, tr = [[642, 432], [641, 370], [634, 290], [622, 215], [612, 150], [606, 80], [612, 0], [620, -90]].map(p => at(p[0], p[1], T));
@@ -100,15 +100,15 @@ for (const [a, b] of [[[-40, -40], [55, 380]], [[120, -40], [205, 220]], [[230, 
 /* ---------- the floating café ---------- */
 { const W0 = 12.25, W1 = 4.6, X = d => 3.34 + (12.25 - d) * .195, w = (d, h, o = 0) => V(X(d) + o, h, -d), hT = 2.58, hB = 1.12, BK = 4.2;
   under(quadT(w(W0, -.05, .22), w(W1, -.05, .22), w(W1, hB, 0), w(W0, hB, 0)), [.09, .11, .10]); // hull
-  surf(w(W0, 0, .2), w(W1, 0, .2), w(W1, hB, 0), w(W0, hB, 0), 900, .5, .1, (u, v) => col('hull', .12 + .5 * v * v, .16));
-  surf(w(W0, hB), w(W1, hB), w(W1, hT), w(W0, hT), 1700, .42, .085, (u, v) => { const b = Math.floor(u * 46) % 2; return vary(col('wall', .52 + b * .16 + .14 * v, .2), .02); }, { along: 1, wob: .07, base: [.36, .37, .35] });
+  surf(w(W0, 0, .2), w(W1, 0, .2), w(W1, hB, 0), w(W0, hB, 0), 520, 1.25, .15, (u, v) => vary(col('hull', .10 + .5 * v * v, .09), .015));
+  surf(w(W0, hB), w(W1, hB), w(W1, hT), w(W0, hT), 1700, .42, .085, (u, v) => { const b = Math.floor(u * 46) % 2; return vary(col('wall', .60 - .22 * u + b * .13 + .14 * v, .10), .015).map((q, i) => q * (1 + (Math.sin(u * 19 + v * 3) > .55 ? .10 : 0) * [1, .9, .6][i])); }, { along: 1, wob: .07, base: [.36, .37, .35] });
   for (let i = 0; i < 24; i++) { const d = mix(W0, W1, i / 24); line(w(d, hB + .05, -.012), w(d, hT - .08, -.012), .018, 'hull', .22, 3); }
   line(w(W0, hB, -.03), w(W1, hB, -.03), .07, 'hull', .05); line(w(W0, hT, -.04), w(W1, hT, -.04), .1, 'wall', .95); line(w(W0, hT - .1, -.05), w(W1, hT - .1, -.05), .05, 'hull', .15);
   under(quadT(V(X(W0), -.05, -W0), V(X(W0) + BK, -.05, -W0), V(X(W0) + BK, hT, -W0), V(X(W0), hT, -W0)), [.2, .22, .2]);
   under(quadT(w(W0, hB, .02), w(W1, hB, .02), w(W1, hB, BK), w(W0, hB, BK)), [.2, .16, .12]);
   // far rail, posts, eaves, roof
   line(w(W0, hT, BK), w(W1, hT, BK), .1, 'hull', .3); line(V(X(W0), hT, -W0), V(X(W0) + BK, hT, -W0), .1, 'wall', .7);
-  for (const d of [12.1, 10.9, 9.7, 8.5, 7.5, 6.6, 5.7]) for (const [o, t] of [[0, .22], [.05, .75]]) line(w(d, hT, o - .02), w(d, 3.9, o - .02), .075, t > .5 ? hex(0x5e4336) : hex(0x2a2320), 0, 9);
+  for (const d of [12.1, 10.9, 9.7, 8.5, 7.5, 6.6, 5.7]) for (const [o, t] of [[0, .22], [.05, .75]]) line(w(d, hT, o - .02), w(d, 3.9, o - .02), .075, t > .5 ? hex(0x5e4336) : hex(0x2a2320), 0, 34);
   const eH = 3.82, rH = 4.62, e0 = W0 + .9, O = -.55; 
   under(quadT(w(e0, eH, O), w(W1 - 1, eH, O), w(W1 - 1, rH, .32), w(e0 - .5, rH, .32)), [.36, .40, .43]); under(quadT(w(e0, eH, O), w(W1 - 1, eH, O), w(W1 - 1, eH, BK + .5), w(e0, eH, BK + .5)), [.17, .14, .11]);
   under([w(e0, eH, O), w(e0 - .5, rH, .32), w(e0, eH, BK + .5)], [.3, .33, .34]);
@@ -120,11 +120,7 @@ for (const [a, b] of [[[-40, -40], [55, 380]], [[120, -40], [205, 220]], [[230, 
   // LOCATION CANOTS
   const cv = document.createElement('canvas'); cv.width = 2048; cv.height = 256; const g = cv.getContext('2d'); g.font = 'bold 205px Didot, Georgia, serif'; g.textBaseline = 'middle'; g.fillText('LOCATION  CANOTS', 20, 132, 2010);
   const px = g.getImageData(0, 0, 2048, 256).data; for (let y = 4; y < 256; y += 13) for (let x = 4; x < 2048; x += 9) if (px[(y * 2048 + x) * 4 + 3] > 120) { const d = mix(11.9, 6.6, x / 2048); dab(w(d, 2.36 - y / 256 * .5, -.035), V(0, 1, 0), .085, .036, vary([.16, .19, .19], .06), V(-1, 0, .1).normalize()); }
-  // towels over the rail, and the drinkers
-  for (let i = 0; i < 90; i++) { const d = rr(9.1, 9.85), v = R(); dab(w(d, hT + .06 - v * .72 * (d > 9.55 ? 1 : .8), -.08), V(G() * .2, 1, 0), rr(.18, .34), .085, vary(R() < .75 ? [.80, .80, .75] : [.55, .62, .67], .04)); }
-  [[11.4, 0xb3aea0, 0xa8785a, 0xb59a6a], [10.35, 0xa9c2cc, 0x9c6a4e, 0x1d1b1c], [9.2, 0xd6d6cc, 0xa06c50, 0x24201e], [8.55, 0x2b5376, 0x8f5d44, 0x2a231e], [7.75, 0x232c2c, 0x9a6a50, 0x1c1c1c], [6.8, 0xc9c4b6, 0xa8785a, 0x6b4a2c], [6.1, 0x39463a, 0x9a6a50, 0x20201e]].forEach(([d, c, f, h], i) => { const o = w(d, 0, .45 + .2 * (i % 2)), hd = 3.12 + .07 * G();
-    for (let j = 0; j < 46; j++) { const v = R(); dab(V(o.x + G() * .3 * (.55 + v * .5), 2.93 - v * .55, o.z + .05 * R()), V(G() * .5, 1, 0), rr(.14, .26), .085, vary(hex(c), .1)); }
-    for (let j = 0; j < 16; j++) dab(V(o.x + G() * .08, hd - .02 + G() * .12, o.z + .08), V(G(), 1, 0), .12, .07, vary(hex(f), .07)); for (let j = 0; j < 9; j++) dab(V(o.x + .03 + G() * .1, hd + .1 + G() * .06, o.z + .1), V(1, G() * .6, 0), .15, .07, vary(hex(h), .04)); }); }
+}
 
 /* ---------- gangways ---------- */
 function plank(a, b, w, posts, k = 'deck') { surf(a, b, b.clone().add(V(0, 0, -w)), a.clone().add(V(0, 0, -w)), Math.ceil(a.distanceTo(b) * 46), .5, .1, () => col(k, .55, .3), { base: [.25, .27, .24], wob: .03 });
@@ -132,43 +128,52 @@ function plank(a, b, w, posts, k = 'deck') { surf(a, b, b.clone().add(V(0, 0, -w
 plank(at(-330, 618, 10.2), at(358, 536, 14.9), .5, [.18, .47, .67, .72, .97]); plank(at(872, 462, 19), at(1090, 466, 19), .6, [.2]);
 line(at(905, 455, 15.4), at(908, 585, 15.4), .2, 'hull', .1, 14);
 
-/* ---------- people, a few strokes each ---------- */
-function person(px, py, H, o) { const d = o.d || gd(py, .45), f = at(px, py, d), k = H / F * d / 1.72, P = (x, y, z = 0) => V(f.x + x * k, f.y + y * k, f.z + z * k);
-  // a limb or mass: strokes laid along it, width going from w0 to w1; light falls from the left
-  const st = (n, x0, y0, x1, y1, w0, w1, c, l = .24, wd = .1, z = 0) => { for (let i = 0; i < n; i++) { const t = (i + R()) / n, e = rr(-1, 1), w = Math.max(0, mix(w0, w1, t) - wd * .4), q = e < -.35 && R() < .7 ? (o.lit && c !== o.c2 ? o.lit : c) : c, b = vary(hex(q), .05), m = e > .45 ? .74 : e < -.3 ? 1.1 : .95;
-      dab(P(mix(x0, x1, t) + e * w, mix(y0, y1, t), z + .05 * R() + .09 * (1 - e * e)), V(x1 - x0 + e * (w1 - w0) + G() * .1, y1 - y0 + 1e-3, 0), l * k * rr(.6, 1.25), wd * k * rr(.75, 1.25), b.map(v => v * m)); } };
-  const { c, c2 = c, face = 0xa06f55, hair = 0x2a211c, hat, turn = .03, lean = 0 } = o, sl = o.sleeve || c, y = o.sit ? .93 : 1.55, X = lean + (o.sit ? 0 : 0);
-  if (o.sit) { st(44, 0, .28, o.sit * .52, .12, .17, .1, c2, .3, .12); st(16, o.sit * .3, .3, o.sit * .5, .04, .06, .05, c2, .2, .08, .08); st(46, 0, .22, X, .8, .19, .15, c, .24, .11); st(16, X - .12, .72, o.sit * .3, .34, .05, .04, sl, .2, .08, .12); }
-  else if (o.skirt) { st(70, .02, .95, .07, .04, .13, .33, c2, .34, .12); st(26, .1, .95, .26, .5, .09, .13, c2, .24, .12, -.02); st(44, X, 1.4, 0, .9, .15, .11, c, .24, .1); }
-  else if (o.suit) { st(18, -.07, .42, -.08, .0, .05, .035, sl, .2, .07); st(18, .08, .42, .1, .0, .05, .035, sl, .2, .07); st(60, X, 1.38, .01, .4, .16, .19, c, .28, .12); }
-  else { st(26, -.075, .85, -.08, .02, .085, .06, c2, .3, .1); st(26, .08, .85, .1, .02, .085, .06, c2, .3, .1); st(58, X, 1.42, 0, o.coat || .74, .17, .2, c, .28, .115); st(6, .02, .03, .08, .02, .1, .1, 0x1f1b18, .16, .06); }
-  if (!o.sit) { const [ax, ay] = o.arm || [.2, .82]; st(14, X - .16, 1.32, -ax, 1.06, .04, .035, sl, .18, .08, .1); st(12, -ax, 1.06, -ax + .1, ay, .035, .03, sl, .16, .07, .12); st(14, X + .16, 1.32, .2, 1.05, .04, .035, sl, .18, .08, .06); st(10, .2, 1.05, .13, .8, .035, .03, sl, .16, .07, .1); }
-  st(5, X, y - .13, X, y - .08, .035, .035, face, .1, .07, .05); st(14, X + turn, y - .06, X + turn, y + .08, .062, .066, face, .13, .075, .1); st(14, X - turn, y + .02, X - turn, y + .14, .075, .07, hair, .13, .07, .125);
-  if (o.beard) st(6, X + turn, y - .08, X + turn, y - .03, .04, .05, hair, .1, .06, .16);
-  if (hat === 'top') { st(14, X, y + .16, X, y + .3, .075, .08, 0x1b1d20, .15, .08, .15); for (let i = 0; i < 4; i++) dab(P(X, y + .13, .2), V(1, .05, 0), .27 * k, .04 * k, vary([.1, .11, .12], .02)); }
-  else if (hat) { for (let i = 0; i < 6; i++) dab(P(X + G() * .03, y + .115 + G() * .012, .19), V(1, G() * .15, 0), .27 * k, .05 * k, vary(hex(hat), .05)); st(8, X, y + .13, X, y + .2, .065, .055, hat, .13, .07, .16); } }
-person(455, 506, 146, { c: 0x1d2a26, c2: 0x20302a, suit: 1, lean: -.02, hair: 0x8a7b58, lit: 0x3a4d44, sleeve: 0x9a6f58 });
-person(521, 492, 142, { c: 0x1c2825, c2: 0x20302b, suit: 1, lean: .04, hair: 0x7e6f55, lit: 0x35463f, arm: [.24, 1.0], sleeve: 0x96705c });
-person(745, 498, 158, { c: 0x2b2623, c2: 0x1f2322, skirt: 1, bustle: .1, hat: 0x6b4a33, lit: 0x57443a, lean: -.03 });
-person(788, 486, 140, { c: 0x1d2628, c2: 0x2c3230, hat: 'top', lit: 0x344449, lean: .02, beard: 1 });
-person(822, 515, 168, { c: 0x2a4034, c2: 0xc9cabf, hat: 0x3a3026, lit: 0x476450 });
-person(852, 512, 158, { c: 0x2c4136, c2: 0xbfc4bd, hair: 0x2c2a20, lit: 0x4a6552 });
-person(883, 506, 150, { c: 0xd3d3c8, c2: 0xb9c2c4, sit: -1, lit: 0xeceadd, hair: 0x4a3828, hat: 0xc8b98e });
-person(628, 512, 150, { c: 0x3f79a6, c2: 0x8d8b7c, sit: -1.05, lean: -.1, lit: 0x6aa0c4, hat: 0xa58a55 });
-person(690, 512, 176, { c: 0xa87f70, c2: 0x23292b, sit: 1, lean: .02, lit: 0xc79d86, hat: 0x2d3c49 });
-person(566, 520, 120, { c: 0xb9b8a8, c2: 0x8f9a94, sit: -.8, lit: 0xdcd9c8 });
-person(935, 456, 160, { d: 18.9, c: 0x22384e, c2: 0xb3ada0, coat: .62, hat: 'top', lit: 0x36587a });
-for (let i = 0; i < 40; i++) dab(on(rr(738, 782), 0, 0).set(0, 0, 0).copy(at(rr(738, 780), rr(468, 500), 16.6)), V(1, G() * .4, 0), .2, .1, vary(hex(0x7f7fa6), .06));
-for (let i = 0; i < 60; i++) dab(at(rr(600, 676), rr(494, 522), 15.6), V(1, G() * .5, 0), .22, .1, vary(hex(R() < .6 ? 0x3c5a38 : 0x6d7f4c), .06));
-for (const [x, y, c, s] of [[120, 512, 0x3a3f38, 1], [203, 518, 0x22333c, 1.1], [243, 512, 0x253642, 1], [292, 498, 0xb07a5c, 1.1], [374, 486, 0xb67f60, 1.25], [180, 415, 0x3b4a48, .7], [322, 402, 0x4a4a40, .6], [60, 470, 0x9a725c, .8]]) { const p = on(x, y), z = gd(y) / 1302; for (let i = 0; i < 34; i++) { const v = R(); dab(V(p.x + G() * 12 * z * s * (v < .6 ? 1 : .45), v * 40 * z * s, p.z), V(G() * .5, 1, 0), 15 * z * s, 7 * z * s, vary(hex(v > .85 ? 0x3a2a20 : v > .62 ? 0xa87358 : c), .07)); } }
+/* ---------- people: Monet's own patches of paint, traced from the canvas, laid down again as strokes ---------- */
+const inside = (p, x, y) => { let k = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) != (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) k = !k; return k; };
+function patch(d, pts, cols, ang, len, wid, z, dens = 7) { { const sh = pts.map(p => new THREE.Vector2(p[0], p[1])), f = THREE.ShapeUtils.triangulateShape(sh, []); under(f.flat().map(i => at(pts[i][0], pts[i][1], d - z)), hex(cols[0]).map(v => v * .92)); }
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), n = Math.ceil((x1 - x0) * (y1 - y0) / (len * wid) * dens) + 4, ca = Math.cos(ang), sa = Math.sin(ang);
+  for (let i = 0; i < n; i++) { const x = rr(x0, x1), y = rr(y0, y1); if (!inside(pts, x, y)) continue; const l = len * rr(.55, 1), e = l * .36; if (!inside(pts, x + ca * e, y + sa * e) || !inside(pts, x - ca * e, y - sa * e)) { if (R() < .82) continue; }
+    const u = (x - x0) / (x1 - x0 + 1e-3), m = 1.13 - .26 * u, c = vary(hex(cols[R() < .74 ? 0 : 1 + Math.floor(R() * (cols.length - 1))] ?? cols[0]), .035), bulge = 1 - (2 * u - 1) ** 2;
+    dab(at(x, y, d - z - .03 - .13 * bulge - .02 * R()), V(ca + G() * .16, -sa + G() * .16, 0), l / F * d, wid * rr(.75, 1.2) / F * d, c.map((v, q) => v * m * (q == 2 ? 1.04 - .08 * (1 - u) : 1))); } }
+const A = (...n) => { const o = []; for (let i = 0; i < n.length; i += 2) o.push([n[i], n[i + 1]]); return o; };
+function group(ox, oy, k, foot, list, dOf) { list.forEach(([pts, cols, deg, L = 46, Wd = 17], i) => { const p = pts.map(([x, y]) => [ox + x * k, oy + (y - foot) * k]); const cx = p.reduce((t, q) => t + q[0], 0) / p.length; patch(dOf(cx, i), p, cols, deg / 57.3, L * k, Wd * k, i * .012); }); }
+const SK = 0x8f8a74, isleY = y => gd(320 + y * .4133, .45);
+const FIGS = [
+ [455, [[A(250,415,282,415,276,468,250,468), [0x9a8f7c, 0x7f7a68], 90, 30, 14], [A(288,415,308,415,324,462,296,464), [0x9a8f7c, 0x6f7060], 80, 30, 14], [A(255,150,312,152,328,200,312,240,308,425,250,425,220,310,213,240,243,212), [0x1b2521, 0x2e3a33, 0x12191a], 88], [A(312,165,336,170,362,255,340,262), [0x94907a, 0x6f7462], 70, 34, 15], [A(290,88,328,86,336,138,302,152,286,120), [SK, 0xa7a38c, 0x6b6a58], 80, 26, 14]]],
+ [447, [[A(428,380,458,380,458,452,428,452), [0x9c9684, 0x777564], 90, 30, 14], [A(385,128,470,118,497,158,482,210,494,285,470,392,424,392,400,285,405,200,378,165), [0x1a2420, 0x2c3933, 0x11181a], 90], [A(378,165,398,172,408,250,390,250), [0x8f8d78, 0x6a6f60], 84, 32, 13], [A(480,165,499,168,502,255,486,252), [0x8f8d78, 0x6a6f60], 92, 32, 13], [A(398,58,436,52,444,108,412,118), [0x8c8f7c, 0xa3a591, 0x676b5c], 85, 26, 14]]],
+ [470, [[A(635,178,664,176,672,300,640,300), [0x25332a, 0x3f4a34], 88, 34, 16], [A(525,332,600,332,612,375,565,415,585,440,535,497,462,480,498,440,518,390), [0xc4cbc0, 0xa3b4b0, 0xe0e0d2, 0x7f9390], 125, 44, 17], [A(588,372,684,362,640,425,602,442,562,494,536,482), [0x8f8a68, 0xa39c78, 0x6e6a4e], 130, 44, 17], [A(684,258,736,262,744,416,684,422,668,368,606,356,614,332,650,300), [0x4685ac, 0x5f9cc0, 0x2f6488], 62, 46, 18], [A(660,222,702,222,706,262,672,270), [0x8a6a4c, 0xa5825e], 20, 24, 13]]],
+ [485, [[A(868,418,930,415,1002,486,902,490), [0x8b7468, 0x6f5d56, 0xa8988a], 25, 38, 15], [A(628,426,872,398,868,482,702,512,622,496), [0xa19f76, 0x24543a, 0xb5b18c, 0x2f6442], 12, 36, 20], [A(790,276,880,306,928,330,958,372,940,412,880,402,850,446,738,404,744,330), [0x23272f, 0x3a3d4c, 0x171b22, 0x4a4c5a], 28, 44, 17], [A(795,193,856,198,882,312,788,312,774,272), [0x9b7c66, 0xb08f76, 0x83674f], 80, 36, 16], [A(806,150,846,146,850,192,815,206), [0x7a5a40, 0x5a4030], 80, 26, 14], [A(796,140,850,138,858,184,838,168,798,174), [0x2d4a66, 0x1f3448], 15, 28, 13]]],
+ [450, [[A(960,112,992,116,1008,200,1060,328,1010,352,922,346,936,200), [0x232822, 0x3a4038, 0x161b1a], 82, 48, 18], [A(925,58,962,58,968,112,934,112), [0xa0705a, 0x7c5442], 85, 24, 13], [A(916,38,986,32,994,60,928,66), [0x8a7434, 0x6a5526], 4, 36, 13], [A(956,206,990,206,988,238,956,240), [0xc98a2c], 30, 20, 11], [A(958,362,1062,344,1078,426,968,432), [0x7c86b4, 0x959dc4, 0x626b98], 6, 44, 20]]],
+ [462, [[A(1068,322,1106,330,1102,468,1078,464), [0x9a9a88, 0xb5b5a4, 0x77786a], 90, 38, 14], [A(1043,128,1112,128,1124,200,1102,328,1064,328,1043,220), [0x1f2738, 0x31404c, 0x151b26], 86, 44, 17], [A(1066,92,1096,92,1096,130,1070,130), [0x8a6a50], 85, 22, 13], [A(1046,72,1080,38,1100,60,1094,98,1054,98), [0x1b212b, 0x2b3540], 60, 28, 14]]],
+ [468, [[A(1190,170,1214,98,1256,104,1284,180,1270,280,1216,374,1194,300), [0x23492f, 0x356040, 0x173422], 76, 48, 18], [A(1224,68,1252,72,1254,106,1222,106), [0x6a4c38, 0x3a2c22], 85, 22, 13]]],
+ [470, [[A(1134,262,1162,262,1162,468,1128,468), [0xd0d4c6, 0xe6e6d8, 0xa9b4ac], 91, 52, 16], [A(1164,262,1194,262,1236,466,1196,472), [0xc6ccc0, 0xe2e3d6, 0x9fada8], 79, 52, 16], [A(1140,108,1190,108,1204,200,1194,274,1136,270,1116,226), [0x24442f, 0x3a6144, 0x182e22], 82, 42, 17], [A(1145,84,1182,84,1182,114,1148,114), [0xb08a70, 0xc9c3b2], 10, 22, 12], [A(1136,58,1182,52,1188,86,1138,90), [0x24382c, 0x16241d], 10, 28, 13]]],
+ [420, [[A(1280,198,1340,192,1374,260,1370,312,1292,346,1252,402,1212,386,1250,310), [0xc4c6dc, 0xe4e4dc, 0xa3a6c6], 118, 44, 15], [A(1268,158,1302,162,1302,202,1276,208), [0x9a7a58, 0x7a5c40], 80, 22, 12]]]];
+for (const [fy, l] of FIGS) group(340, 320, .4133, 0, l, () => isleY(fy));
+group(340, 320, .4133, 0, [[A(1398,160,1422,160,1416,262,1394,262), [0x9a8a4c, 0x7f7344], 90, 36, 14], [A(1440,165,1472,165,1492,292,1452,292), [0xaab2a4, 0xc5cabb, 0x8c968a], 84, 40, 15], [A(1412,-6,1460,-6,1497,110,1490,176,1408,166,1392,90), [0x1f3c5a, 0x2e5578, 0x18283a], 84, 46, 18], [A(1416,-38,1450,-38,1450,2,1418,2), [0x8a6a4c], 85, 22, 13], [A(1408,-108,1456,-108,1452,-58,1476,-38,1400,-38,1414,-58), [0x1a1d22, 0x2b3036], 88, 28, 14]], () => 18.9);
+group(340, 320, .4133, 0, [[A(20,370,60,365,100,328,118,345,76,395,62,455,22,460), [0xb08468, 0xc99e80, 0x8f664e], 110, 30, 15], [A(34,324,66,320,72,350,38,357), [0x2a241c], 20, 22, 12]], () => 17.2);
+// drinkers behind the café rail
+const behind = (px, o) => (3.34 + .195 * 12.25 + o) / ((px - 700) / F + .195);
+group(1000, 180, .406, 685, [
+ [A(200,965,305,970,312,1100,198,1100,183,1020), [0x8a7862, 0xb9bfc2, 0x6d5c4a], 60, 40, 16], [A(245,903,292,903,292,965,248,965), [0x8a6a4a, 0x6d4f36], 85, 26, 14],
+ [A(395,960,480,948,508,1000,492,1110,388,1110), [0xa9ac9a, 0xc0c4b6, 0x868c7e], 95, 46, 18], [A(468,968,512,990,500,1066,452,1044), [0x9cc0cc, 0xc6dade], 115, 38, 14], [A(455,898,480,904,477,948,452,948), [0x8a6a4c], 85, 24, 12], [A(418,888,470,878,460,935,428,947), [0x1e1e1c, 0x35322c], 70, 26, 14],
+ [A(590,960,650,953,668,1020,652,1110,558,1110,574,1000), [0xa9aa98, 0xd8dadc, 0x858a80], 105, 44, 17], [A(600,898,642,898,642,945,604,945), [0x22201c, 0x4a382a], 70, 24, 13], [A(543,938,584,958,582,1002,545,988), [0xdcdcd4], 50, 26, 13],
+ [A(690,975,782,985,784,1110,652,1110,680,1010), [0x2a5a80, 0x3f7ba4, 0x2c241c], 60, 42, 17], [A(715,922,757,922,757,978,722,978), [0x96604a, 0xae7658], 80, 24, 13], [A(703,895,770,884,774,930,710,934), [0x2c2a22, 0x44402f], 8, 32, 14],
+ [A(820,985,915,988,928,1110,812,1110), [0x1c2420, 0x2c3c38], 15, 44, 18], [A(813,935,880,924,888,975,828,987), [0x20221e, 0x33352c], 20, 30, 15],
+ [A(1040,960,1150,960,1165,1120,1030,1120), [0xb5a892, 0xd0c8b4, 0x8f826c], 80, 46, 19], [A(1070,890,1118,890,1118,955,1074,955), [0x96664c], 85, 28, 15], [A(1050,862,1136,852,1140,900,1056,905), [0xb9a468, 0x927d48], 5, 40, 16],
+ [A(1280,940,1420,945,1435,1130,1265,1130), [0x37463e, 0x4e6156, 0x222c28], 80, 52, 21], [A(1320,850,1375,850,1375,935,1322,935), [0x8c5f46], 85, 30, 16], [A(1310,810,1385,805,1390,865,1312,870), [0x1f1d1b], 10, 36, 17]], cx => behind(cx, .45));
+{ const onW = (x, y) => { const px = 1000 + x * .406, d = behind(px, -.07); return at(px, 180 + (y - 685) * .406, d); };
+  for (const path of [[470,1240,452,1160,480,1090,540,1062,590,1080,600,1150,598,1250], [500,1090,530,1150,520,1215,480,1255], [560,1075,545,1120,500,1180]]) for (let i = 0; i + 3 < path.length; i += 2) line(onW(path[i], path[i + 1]), onW(path[i + 2], path[i + 3]), .085, hex(R() < .6 ? 0xbdbfae : 0x9fa59c), 0, 14); }
+// their shadows lie to the right across the boards
+for (const [x, y, w] of [[458, 512, 60], [528, 506, 60], [600, 526, 70], [690, 526, 110], [752, 506, 60], [790, 512, 60], [826, 516, 66], [858, 508, 50]]) for (let i = 0; i < 26; i++) { const t = R(); dab(on(x + 10 + t * w, y + G() * 5 - t * 3, .468 + .004 * R()), V(1, 0, G() * .2), rr(.25, .45), rr(.09, .16), vary(hex(0x4d4540), .035), V(0, 1, 0)); }
+for (const [x, y, c, s] of [[120, 512, 0x3a3f38, 1], [203, 518, 0x22333c, 1.1], [243, 512, 0x253642, 1], [292, 498, 0xb07a5c, 1.1], [180, 415, 0x3b4a48, .7], [322, 402, 0x4a4a40, .6], [60, 470, 0x9a725c, .8]]) { const p = on(x, y), z = gd(y) / 1302; for (let i = 0; i < 34; i++) { const v = R(); dab(V(p.x + G() * 12 * z * s * (v < .6 ? 1 : .45), v * 40 * z * s, p.z), V(G() * .5, 1, 0), 15 * z * s, 7 * z * s, vary(hex(v > .85 ? 0x3a2a20 : v > .62 ? 0xa87358 : c), .07)); } }
 
 /* ---------- rowing boats ---------- */
 function boat(bow, stern, B, H, rim, k = 0) { const ax = stern.clone().sub(bow), L = ax.length(); ax.normalize(); const sd = V(-ax.z, 0, ax.x), N = 26;
   const prof = t => Math.pow(Math.sin(Math.min(1, t * 1.35 + .02) * 1.5708), .8) * (t > .75 ? 1 - .35 * (t - .75) / .25 : 1), pt = (t, s, v) => bow.clone().addScaledVector(ax, t * L + (1 - v) * .22 * (1 - t)).addScaledVector(sd, s * B / 2 * prof(t) * mix(.66, 1, v)).setY(mix(-.06, H * (1 + .38 * (1 - t) ** 3), v));
   const T = [], I = []; for (let i = 0; i < N; i++) for (const s of [-1, 1]) { const a = i / N, b = (i + 1) / N; T.push(...quadT(pt(a, s, 0), pt(b, s, 0), pt(b, s, 1), pt(a, s, 1))); } under(T, [.10, .15, .13]);
   for (let i = 0; i < N; i++) { const a = i / N, b = (i + 1) / N, f = p => p.setY(.07); I.push(...quadT(f(pt(a, -.9, .4)), f(pt(b, -.9, .4)), f(pt(b, .9, .4)), f(pt(a, .9, .4)))); } under(I, [.16, .17, .13]);
-  for (let i = 0; i < 1500; i++) { const t = R(), s = R() < .5 ? -1 : 1, v = R(), p = pt(t, s, v), e = pt(Math.min(1, t + .03), s, v).sub(pt(Math.max(0, t - .03), s, v)).normalize(), nr = e.clone().cross(pt(t, s, 1).sub(pt(t, s, 0))).normalize(); if (nr.dot(V(0, EYE, 0).sub(p)) < 0) nr.negate(); const out = nr.dot(sd) * s > 0; dab(p.addScaledVector(nr, .012), e, rr(.16, .36), rr(.035, .07), out ? vary(col('boat', .25 + .45 * v + k, .2), .03) : vary(col('boatIn', .3 + .45 * v + k, .25), .03), nr); }
-  for (let i = 0; i < 900; i++) { const t = rr(.01, 1), p = pt(t, rr(-.98, .98), .4).setY(.085); dab(p, ax, rr(.16, .34), rr(.04, .08), vary(col('boatIn', .32 + k, .3), .03), V(0, 1, 0)); }
+  for (let i = 0; i < 950; i++) { const t = R(), s = R() < .5 ? -1 : 1, v = R(), p = pt(t, s, v), e = pt(Math.min(1, t + .03), s, v).sub(pt(Math.max(0, t - .03), s, v)).normalize(), nr = e.clone().cross(pt(t, s, 1).sub(pt(t, s, 0))).normalize(); if (nr.dot(V(0, EYE, 0).sub(p)) < 0) nr.negate(); const out = nr.dot(sd) * s > 0; dab(p.addScaledVector(nr, .012), e, rr(.3, .62), rr(.045, .09), out ? vary(col('boat', .2 + .5 * v + k, .09), .015) : vary(col('boatIn', .25 + .4 * v + k, .1), .02), nr); }
+  for (let i = 0; i < 900; i++) { const t = rr(.01, 1), p = pt(t, rr(-.98, .98), .4).setY(.085); dab(p, ax, rr(.16, .34), rr(.04, .08), vary(col('boatIn', .3 + k, .14), .02), V(0, 1, 0)); }
   for (const t of [.3, .56, .82]) { const a = pt(t, -.95, .74), b = pt(t, .95, .74), o = ax.clone().multiplyScalar(.2); surf(a, b, b.clone().add(o), a.clone().add(o), 60, .3, .06, () => vary([.34 + k, .43 + k, .41 + k], .06), { base: [.3, .36, .34], wob: .08 }); }
   for (const s of [-1, 1]) for (let i = 0; i < 90; i++) { const t = (i + R()) / 90, p = pt(t, s, 1), e = pt(Math.min(1, t + .03), s, 1).sub(pt(Math.max(0, t - .03), s, 1)); dab(p.clone().add(V(0, .015, 0)), e, .24, .055, vary(col('boat', .85 + k, .14), .03), V(0, 1, 0)); if (rim) dab(pt(t, s * 1.02, .88).addScaledVector(sd, s * .02).add(V(0, .004, .006)), e, rr(.18, .4), .022 + .014 * R(), vary(hex(R() < .35 ? 0x5d4a3a : rim), .07), sd.clone().multiplyScalar(s).add(V(0, .5, 0)).normalize()); } }
 boat(on(438, 800, .42), on(-190, 1010, .3), 1.12, .36, 0x9a5a3c); boat(on(738, 872, .4), on(560, 1330, .3), .98, .33, 0, -.04); boat(on(1200, 640, .4), on(1560, 860, .3), .78, .34, 0xa85a40, -.1);
@@ -194,7 +199,7 @@ vec3 water(vec3 w,float s,float rnd,float lod){ vec4 q=uRP*vec4(w.x,0.,w.z,1.); 
  c=mix(c,md,br*sky*smoothstep(.50,.42,z)*.75*on); c=mix(c,mix(dk,r*.42,(1.-sky)*.6),dark*.93*on);
  c=mix(c,mix(c*.8,lt,.88),light*on*.85); c=mix(c,lt,br*sky*smoothstep(.66,.74,z)*.7);
  c=mix(c,mix(vec3(.09,.13,.115),c,.62),(1.-br)*(1.-light));
- float far=smoothstep(26.,60.,d); vec3 blue=rnd<.45?vec3(.27,.46,.62):rnd<.72?vec3(.70,.75,.74):vec3(.50,.62,.66); return mix(c,blue,far*.8*step(.2,h21(vec2(rnd,floor(d))))); }`;
+ float far=smoothstep(26.,60.,d); float bar=ns(vec2(w.x*.035,log(d)*17.))+(rnd-.5)*.28; vec3 blue=bar<.40?vec3(.22,.46,.64):bar<.52?vec3(.42,.60,.70):vec3(.76,.78,.73); return mix(c,blue,far*.86*step(.14,h21(vec2(rnd,floor(d))))); }`;
 { const g = new THREE.PlaneGeometry(400, 125).rotateX(-1.5708).translate(0, 0, -63.5); const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: W, vertexShader: 'varying vec3 vW; void main(){vW=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
     fragmentShader: `varying vec3 vW; ${WAVE} void main(){ float s=slope(vW,-vW.z); gl_FragColor=vec4(water(vW,s,.5,2.)*.93,.3);}` })); m.name = 'water'; m.frustumCulled = false; scene.add(m);
   const K = { p: [], d: [], n: [], s: [], c: [] };
