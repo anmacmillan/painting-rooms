@@ -69,6 +69,7 @@
 <div id="err">This world needs WebGL, which this browser could not start.</div>
 
 <script src="../common/sound.js"></script><script src="../common/lead.js"></script>
+<script>window.RUNS = 'tap';</script>
 <script type="module">
 import * as THREE from 'three';
 import { makeFigures } from '../common/figure.js';
@@ -372,7 +373,7 @@ function reset() {
 function begin() {
   SND.start({ chords: [[38, 57, 62, 66, 69], [43, 55, 59, 62, 67], [45, 57, 61, 64, 69], [47, 54, 59, 62, 66]], scale: [62, 64, 66, 69, 71, 74, 76, 78, 81, 83, 86] }); SND.setMuted(muted); reset(); SC.start(); state = 'play';
   $('title').classList.add('hidden'); $('end').classList.add('hidden'); $('lan').classList.remove('hidden'); clearTimeout(waitTimer);
-  note(matchMedia('(pointer: coarse)').matches ? 'drag to run and turn · second finger to leap, hold to float' : 'arrow keys to run and turn · space to leap, hold to float', 9);
+  note(matchMedia('(pointer: coarse)').matches ? 'push up to run · tap to leap for the high ones, hold to float' : 'arrow keys to run and turn · space to leap, hold to float', 9);
   setTimeout(() => { if (state === 'play') say(painter, 'Everything ready before the light comes! Quick, the lanterns!', 4.5); }, 1400);
 }
 function startEnd(why) { if (state !== 'play' && state !== 'portrait') return; if (state === 'portrait') { $('melt').classList.remove('show', 'quick'); document.body.classList.remove('melting', 'quick'); $('plate').classList.remove('show'); $('melt').src = 'images/carnation.jpg'; }

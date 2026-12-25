@@ -375,8 +375,7 @@ function update(dt) {
       adeleSeen = true;
       adeleTimer = 4.2;
       $('melt').src = 'images/adele.jpg';
-      $('melt').classList.add('show');
-      document.body.classList.add('melting');
+      { let f = $('adeleF'); if (!f) { f = document.createElement('img'); f.id = 'adeleF'; f.src = 'images/adele.jpg'; f.style.cssText = 'position:fixed;right:18px;top:84px;width:min(27vw,280px);z-index:8;border:9px solid #d9a93a;border-radius:4px;box-shadow:0 10px 40px rgba(0,0,0,.6),inset 0 0 0 2px #7a5214;transition:transform .5s cubic-bezier(.2,1.4,.4,1),opacity .4s;transform:translateX(120%) rotate(6deg);opacity:0;pointer-events:none'; document.body.append(f); } requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transform = 'rotate(-2deg)'; f.style.opacity = 1; })); setTimeout(() => { f.style.transform = 'translateX(120%) rotate(6deg)'; f.style.opacity = 0; }, 5200); }
       showPlate('Portrait of Adele Bloch-Bauer I (1907)', 'Real oil for face and hands · flat gold and eyes for all the rest');
       if (SND.bell) [2, 5, 7, 10].forEach((n, j) => SND.bell(n, 0.06, j * 0.12));
     }
@@ -390,7 +389,7 @@ function update(dt) {
       }
     }
 
-    const slowK = adeleTimer > 0.8 ? 0.52 : 1.0;
+    const slowK = 1;
     const targetSpd = (16 + Math.min(8, ride.chain * 0.45) + boost * 2) * slowK;      /* the chain is the engine */
     if (hopWant && ride.y <= 0) { ride.vy = 10.5; if (SND.whoosh) SND.whoosh(0.05); } hopWant = false;
     ride.vy -= 24 * dt; ride.y = Math.max(0, ride.y + ride.vy * dt); if (ride.y === 0) ride.vy = 0;

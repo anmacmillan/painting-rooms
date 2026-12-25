@@ -39,6 +39,7 @@
 <script src="../common/start.js"></script>
 <script src="../common/sound.js"></script>
 <script src="../common/run.js"></script>
+<script>window.RUNS = true;</script>
 <script type="module">
 import * as THREE from 'three';
 import { makeFigures } from '../common/figure.js';
@@ -399,7 +400,7 @@ function reset() { const p = at(S_START); Object.assign(me, { x: p.x, z: p.z, ya
   camera.position.set(me.x - p.dx * 6, me.y + 3, me.z - p.dz * 6); $('plate').classList.remove('show'); $('melt').classList.remove('show', 'slow'); document.body.classList.remove('melting'); }
 function begin() {
   SND.start({ track: 'music.mp3', chords: [[43, 59, 62, 67, 71], [36, 55, 60, 64, 67], [38, 57, 62, 66, 69], [43, 55, 59, 62, 67]], scale: [67, 69, 71, 74, 76, 79, 81, 83, 86, 88, 91] }); SND.setMuted(muted); reset(); SC.start(); state = 'theft'; thT = 0; meG.userData.pearl.visible = true; bird.userData.pearl.visible = false;
-  $('title').classList.add('hidden'); $('end').classList.add('hidden'); const t = $('tip'); t.textContent = matchMedia('(pointer: coarse)').matches ? 'drag to run and turn · second finger to leap' : 'arrow keys to run and turn · space to leap'; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 9000);
+  $('title').classList.add('hidden'); $('end').classList.add('hidden'); const t = $('tip'); t.textContent = matchMedia('(pointer: coarse)').matches ? 'she runs by herself · drag to steer · tap to leap' : 'arrow keys to run and turn · space to leap'; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 9000);
 }
 function update(dt) {
   time += dt; uni.uTime.value = time; post.uniforms.uTime.value = time; for (const t of sway) t.rotation.z = Math.sin(time * 0.9 + t.position.x) * 0.012;

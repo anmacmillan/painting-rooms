@@ -102,7 +102,7 @@ function tick(dt) { U.t.value += dt; G.t += dt; G.since += dt; const r = ROOMS[G
   if (AC && G.phase !== 'title' && U.t.value > nextBeat) { nextBeat = U.t.value + (r.kind === 'pop' ? .2 : .29); S.pluck(LINE[beat % 32] + (r.kind === 'girl' ? 3 : 0), beat % 8 ? .035 : .06); beat++; }
   if (G.phase === 'in' && G.t > .55) { G.phase = 'play'; G.t = 0; }
   if (G.phase === 'out') { G.end += dt; if (r.kind !== 'girl' && G.end > 2.5) { room(G.i + 1); return; } if (r.kind === 'girl' && G.end > 3.2 && !G.done) finish(); }
-  if (play && r.kind === 'pop') { G.wait -= dt; if (G.wait < 0 && birds.filter(b => b.st === 'sit').length < (G.got > 3 ? 2 : 1)) { const s = far({ spot: null }), b = bird(s, true); b.life = Math.max(1.15, 2.3 - G.got * .14); b.pop = 0; G.wait = rnd(.25, .6); S.chatter(.12); } }
+  if (play && r.kind === 'pop') { G.wait -= dt; if (G.wait < 0 && birds.filter(b => b.st === 'sit').length < (G.got > 3 ? 2 : 1)) { const s = far({ spot: null }), b = bird([s[0], s[1], s[2] * 1.4], true); b.spot = s; b.life = Math.max(1.6, 3 - G.got * .16); b.pop = 0; G.wait = rnd(.25, .6); S.chatter(.12); } }
   if (G.redeal > 0) { G.redeal -= dt; if (G.redeal <= 0 && play) deal(8); }
   for (let i = birds.length; i--;) { const b = birds[i]; b.t += dt; b.cool -= dt; let frame = 0, x, y, s = b.s, clip = 9;
     if (b.st === 'fly') { const q = cl(b.t / b.dur, 0, 1), e = q * q * (3 - 2 * q); b.x = b.fx + (b.spot[0] - b.fx) * e; b.y = b.fy + (b.spot[1] - b.fy) * e - Math.sin(q * Math.PI) * .09; frame = 2 + [0, 1, 2, 1][Math.floor(b.t * 17) % 4]; s = b.s * 1.25; if (q >= 1) { if (b.spot[0] < -.1 || b.spot[0] > 1.1 || b.spot[1] < -.1) { drop(b); birds.splice(i, 1); continue; } b.st = 'sit'; b.t = 0; b.s = b.spot[2]; b.x = b.spot[0]; b.y = b.spot[1]; b.lit = 0; } }

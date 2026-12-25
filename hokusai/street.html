@@ -428,10 +428,11 @@ const LINE_SPECS = [
   { z0: -356, x0: -1.4, amp:  2.4, dir: -1 },
   { z0: -392, x0:  0.9, amp:  2.0, dir:  1 },
 ];
+for (const l of [...LINE_SPECS]) LINE_SPECS.push({ z0: l.z0 - 19, x0: -l.x0, amp: 1.6, dir: -l.dir, low: 1 });      /* and between them, always, another trail to follow */
 LINE_SPECS.forEach((ln, li) => {
   for (let j = 0; j < 5; j++) {
     const f = j / 4;
-    const dz = j * (li % 2 ? 4.4 : 2.3);
+    const dz = j * (ln.low ? 3.2 : li % 2 ? 4.4 : 2.3);
     const x = clamp(ln.x0 + Math.sin(f * Math.PI) * ln.amp * ln.dir, -5.6, 5.6);
     const z = ln.z0 - dz;
     const mat = new THREE.SpriteMaterial({ map: chimeDropTex, transparent: true, opacity: 0.94, depthWrite: false });
@@ -439,7 +440,7 @@ LINE_SPECS.forEach((ln, li) => {
     sp.scale.set(0.76, 0.76, 1);
     sp.renderOrder = 25;
     bayGroup.add(sp);
-    const up = li % 2 ? 0 : [.9, 1.6, 1.9, 1.6, .9][j]; if (up) mat.color.set('#ffc93c');
+    const up = li % 2 || ln.low ? 0 : [.9, 1.6, 1.9, 1.6, .9][j]; if (up) mat.color.set('#ffc93c');
     chimeDrops.push({ sp, mat, x, x0: x, z, noteIdx: j, lineIdx: li, rung: false, popT: 0, up });
   }
 });
@@ -711,7 +712,7 @@ const clawTex = (() => { const c = document.createElement('canvas'); c.width = c
 clawTex.colorSpace = THREE.SRGBColorSpace;
 const clawL = [...Array(16)].map((_, i) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: clawTex, transparent: true, depthWrite: false })); sp.renderOrder = 23; sp.center.set(.5, .12); bayGroup.add(sp); return { sp, z: -38 - i * 23.5, x: [0, 2.4, -2.2, .6, -3, 3.1, 0, -1.4][i % 8], s: 2.3 + (i % 3) * .3, st: 0 }; });
 function resetClaws() { for (const c of clawL) { c.st = 0; c.sp.visible = false; } }
-function claws(dt) { for (const c of clawL) { const dz = c.z - boat.z; if (dz > 4 || dz < -60) { c.sp.visible = false; continue; } c.sp.visible = true; const h = seaHeight(c.x, c.z, simTime), near = clamp(1 - (-dz - 6) / 26, .35, 1); c.sp.position.set(c.x, h + (c.st === 2 ? -1.6 : 0), c.z); c.sp.scale.set(c.s * near * (c.x > boat.x ? -1 : 1), c.s * near, 1); c.sp.material.opacity = shared.uBayFade.value; if (!c.st && dz > -.9 && dz < 1.2) { const side = Math.abs(boat.x - c.x), q = scr(boat.x, h + 1.8, boat.z); if (side > 1.5) { c.st = 1; if (side < 2.8) ARC.add(10, q[0], q[1], 'Close!'); } else if (boat.airLift > .28) { c.st = 1; ARC.add(40, q[0], q[1], 'Over the claw!'); } else { c.st = 2; boat.speed *= .45; boat.surfBoost = 0; ARC.hit(q[0], q[1], 30, 'Splash!'); for (let k = 0; k < 14; k++) spawnSpray(boat.x + (Math.random() - .5) * 2, h + .6, boat.z - 1, (Math.random() - .5) * 6, 2 + Math.random() * 3, -2, .4, .9); } } } }
+function claws(dt) { for (const c of clawL) { const dz = c.z - boat.z; if (dz > 4 || dz < -60) { c.sp.visible = false; continue; } c.sp.visible = true; const h = seaHeight(c.x, c.z, simTime), near = clamp(1 - (-dz - 6) / 26, .35, 1); c.sp.position.set(c.x, h + (c.st === 2 ? -1.6 : 0), c.z); c.sp.scale.set(c.s * near * (c.x > boat.x ? -1 : 1), c.s * near, 1); c.sp.material.opacity = shared.uBayFade.value; if (!c.st && dz > -.9 && dz < 1.2) { const side = Math.abs(boat.x - c.x), q = scr(boat.x, h + 1.8, boat.z); if (side > 1.5) { c.st = 1; if (side < 2.8) ARC.add(10, q[0], q[1], 'Close!'); } else if (boat.airLift > .28) { c.st = 1; ARC.add(40, q[0], q[1], 'Over the claw!'); } else { c.st = 2; boat.speed *= .45; boat.surfBoost = 0; ARC.hit(q[0], q[1], 0, 'Splash! Leap the claws!'); for (let k = 0; k < 14; k++) spawnSpray(boat.x + (Math.random() - .5) * 2, h + .6, boat.z - 1, (Math.random() - .5) * 6, 2 + Math.random() * 3, -2, .4, .9); } } } }
 
 function updateSprayAndChimes(dt) {
   /* Update bursting woodblock foam droplets */

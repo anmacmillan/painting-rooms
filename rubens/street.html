@@ -42,6 +42,7 @@
 <script src="../common/start.js"></script>
 <script src="../common/sound.js"></script>
 <script src="../common/run.js"></script>
+<script>window.RUNS = true;</script>
 <script type="module">
 import * as THREE from 'three';
 import { rnd, clamp, sstep, mix } from '../common/world.js';
@@ -268,7 +269,7 @@ function reset() { const p = at(S_START); Object.assign(me, { x: p.x, z: p.z, ya
   camera.position.set(me.x - p.dx * 6, me.y + 3, me.z - p.dz * 6); $('plate').classList.remove('show'); $('melt').classList.remove('show', 'slow'); document.body.classList.remove('melting'); }
 function begin() {
   SND.start({ chords: [[38, 50, 57, 62, 65], [43, 55, 58, 62, 67], [41, 53, 57, 60, 65], [45, 52, 57, 61, 64]], scale: [62, 64, 65, 67, 69, 70, 72, 74, 76, 77, 79, 81] }); SND.setMuted(muted); reset(); SC.start(); state = 'play';
-  $('title').classList.add('hidden'); $('end').classList.add('hidden'); const t = $('tip'); t.textContent = matchMedia('(pointer: coarse)').matches ? 'drag to run and turn · second finger to leap' : 'arrow keys to run and turn · space to leap'; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 9000);
+  $('title').classList.add('hidden'); $('end').classList.add('hidden'); const t = $('tip'); t.textContent = matchMedia('(pointer: coarse)').matches ? 'she runs by herself · drag to steer · tap to leap' : 'arrow keys to run and turn · space to leap'; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 9000);
   setTimeout(() => { if (state === 'play') say(STG.helper, PLAN.words.start, 5.0); }, 500);
 }
 const stand = (g, F, rd, look, k) => { const [x, z] = F.P(rd[0], rd[1]), [lx, lz] = F.P(look[0], look[1]); g.position.x += (x - g.position.x) * k; g.position.z += (z - g.position.z) * k; g.position.y = LAND; faceTo(g, lx, lz, Math.min(1, k * 1.6)); };

@@ -20,13 +20,16 @@
   addEventListener('error', e => { if (e.target && e.target.tagName === 'SCRIPT') fail(); }, true);
 })();
 
-// The gold prompt at the foot of the street rooms: a tap on it sets her running that way by herself, as if the thumb were held up. Steer, or tap it again, and she is the player's own.
-{ let on = false, d = null; const key = k => dispatchEvent(new KeyboardEvent(k, { code: 'ArrowUp', key: 'ArrowUp', bubbles: true })), set = v => { if (v === on) return; on = v; key(v ? 'keydown' : 'keyup'); document.getElementById('goal')?.classList.toggle('going', v); };
+// The street rooms play as a runner does: she runs by herself, a thumb steers, a quick tap leaps, a pull down stops her, and a push up or a tap on the gold prompt sets her off again.
+// Where standing still is the point, the prompt says so and she stops by herself.
+{ let on = false, d = null, was = null, mine = false, held = false; const send = (k, c) => dispatchEvent(new KeyboardEvent(k, { code: c, key: c, bubbles: true })), set = v => { if (v === on) return; on = v; send(v ? 'keydown' : 'keyup', 'ArrowUp'); document.getElementById('goal')?.classList.toggle('going', v); };
+  const road = () => window.__road && window.RUNS ? window.__road.state : null, still = () => { const g = document.getElementById('goal'); return !!g && getComputedStyle(g).display !== 'none' && /stand\b.*still|keep still|stop a little/i.test(g.textContent); };
   const s = document.createElement('style'); s.textContent = '#goal{pointer-events:auto!important;cursor:pointer;touch-action:none}#goal.going{box-shadow:0 0 0 4px rgba(255,214,110,.6)!important}'; document.head.append(s);
-  addEventListener('pointerdown', e => { d = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), goal: !!e.target.closest?.('#goal') }; }, true);
-  addEventListener('pointermove', e => { if (on && d && e.pointerId === d.id && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 18) set(false); }, true);
-  addEventListener('pointerup', e => { if (d && d.goal && e.pointerId === d.id && performance.now() - d.t < 450 && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 18) set(!on); d = null; }, true);
-  addEventListener('blur', () => set(false)); }
+  setInterval(() => { const st = road(); if (st === null) return; if (st === 'play' && was !== 'play' && !mine && window.RUNS !== 'tap') set(true); if (st === 'title' || st === 'done') { set(false); mine = false; } if (st === 'play') { if (still()) { if (on) { set(false); held = true; } } else if (held) { held = false; set(true); } } was = st; }, 150);
+  addEventListener('pointerdown', e => { d = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), goal: !!e.target.closest?.('#goal'), ui: !!e.target.closest?.('button,a,input,summary,#scHud,.homeB') }; }, true);
+  addEventListener('pointermove', e => { if (!d || e.pointerId !== d.id) return; const dy = e.clientY - d.y; if (on && dy > 46) { set(false); mine = true; } else if (!on && dy < -46 && road() === 'play' && window.RUNS !== 'tap' && !still()) { set(true); mine = false; } }, true);
+  addEventListener('pointerup', e => { if (d && e.pointerId === d.id && performance.now() - d.t < 260 && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 16) { if (d.goal && !on) { set(true); mine = false; } else if (!d.ui && road() === 'play') { send('keydown', 'Space'); setTimeout(() => send('keyup', 'Space'), 140); } } d = null; }, true);
+  addEventListener('blur', () => set(false)); addEventListener('focus', () => { if (road() === 'play' && !mine && window.RUNS !== 'tap') set(true); }); }
 
 // The finished picture at the end of a street room: it moves on by itself, and a tap hurries it. In the room:  endT += dt * HURRY();
 { let seen = -1e9, first = 0, till = 0, tip = null; window.HURRY = () => { const n = performance.now(); if (n - seen > 500) { first = n; till = 0; } seen = n; if (!tip) { tip = document.createElement('div'); tip.textContent = 'Tap to go on ➜'; tip.style.cssText = 'position:fixed;right:22px;bottom:22px;z-index:40;pointer-events:none;padding:.5em 1.1em;border-radius:99px;background:rgba(20,16,12,.78);color:#ffe9a8;font:700 21px "Iowan Old Style",Palatino,Georgia,serif;transition:opacity .4s;opacity:0'; document.body.append(tip); setInterval(() => { tip.style.opacity = performance.now() - seen < 400 && performance.now() - first > 1800 ? 1 : 0; }, 200); } return n < till ? 9 : 1.35; };
