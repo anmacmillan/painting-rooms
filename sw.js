@@ -1,5 +1,5 @@
 /* Painting Rooms: offline play. The shell is stored on install; each level is stored in full the first time it is opened (or when the map asks). */
-const VERSION = 'pr-9', SHELL = 'shell-' + VERSION, LEVELS = 'levels-' + VERSION;
+const VERSION = 'pr-10', SHELL = 'shell-' + VERSION, LEVELS = 'levels-' + VERSION;
 const ROOT = new URL('./', self.location).href;
 let LIST = null;
 const list = async () => LIST || (LIST = await (await fetch(ROOT + 'offline.json', { cache: 'no-cache' }).catch(() => caches.match(ROOT + 'offline.json'))).json());
@@ -28,7 +28,7 @@ self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || !url.href.startsWith(ROOT)) return;      /* the score board and anything else off-site goes straight to the network */
   const path = url.pathname.slice(new URL(ROOT).pathname.length), code = /\.(html|js|css|json|webmanifest)$/.test(path) || path === '' || path.endsWith('/');
-  const m = path.match(/^([a-z]+)\/(?:street|index)\.html$/) || path.match(/^([a-z]+)\/$/); if (m) e.waitUntil(saveLevel(m[1], null));      /* opening a level stores the whole of it */
+  const m = path.match(/^([a-z]+)\/(?:street|index)\.html$/) || path.match(/^([a-z]+)\/$/); if (m) e.waitUntil(new Promise(r => setTimeout(r, 20000)).then(() => saveLevel(m[1], null)));      /* opening a level stores the whole of it, once the level itself has had the line to itself */
   e.respondWith((async () => {
     const hit = await caches.match(req, { ignoreSearch: true });
     if (code) {      /* pages and scripts: the newest when there is a network, the stored copy when there is not */
