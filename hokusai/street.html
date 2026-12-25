@@ -266,7 +266,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { arcade } from '../common/arcade.js';
-const ARC = arcade({ goal: 'Catch the spray! Tap on a wave to leap', titles: ['The Great Wave off Kanagawa'] }); let leapAt = -9, leaps = 0; const scr = (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x * .5 + .5) * innerWidth, (-v.y * .5 + .5) * innerHeight]; };
+const ARC = arcade({ goal: 'Catch the spray! Tap on a wave to leap', titles: ['The Great Wave off Kanagawa'] }); let leapAt = -9, leaps = 0, lastLeap = -9, mine = -9, busy = -9; const scr = (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x * .5 + .5) * innerWidth, (-v.y * .5 + .5) * innerHeight]; };
 import {
   RIDE_LENGTH,
   rideProgress,
@@ -750,8 +750,8 @@ function updateSprayAndChimes(dt) {
     cd.mat.opacity = 0.94 * shared.uBayFade.value;
 
     /* the drops lean towards her as she comes near, and a near miss counts */
-    { const dd = Math.hypot(boat.x - cd.x, boat.z - cd.z); if (dd < 9) cd.x += (boat.x - cd.x) * Math.min(1, dt * 3.2 * (1 - dd / 9)); }
-    if (Math.hypot(boat.x - cd.x, boat.z - cd.z) < 2.9) {
+    { const dd = Math.hypot(boat.x - cd.x, boat.z - cd.z); if (dd < 6 && rideTime - busy < 2.5) cd.x += (boat.x - cd.x) * Math.min(1, dt * 3.2 * (1 - dd / 9)); }
+    if (Math.hypot(boat.x - cd.x, boat.z - cd.z) < (rideTime - busy < 2.5 ? 2 : 1.2)) {
       cd.rung = true;
       cd.popT = 0;
       boat.chimesRung++; { const q = scr(cd.x, h + 1.2, cd.z); ARC.add(10, q[0], q[1]); }
@@ -814,7 +814,7 @@ function startPlay() {
   SEA.unlock();
   if (SND && SND.start) { try { SND.start(); } catch (_) {} }
   resetWorld();
-  state = 'ride'; leapAt = -9; leaps = 0; ARC.start();
+  state = 'ride'; lastLeap = mine = busy = -9; leapAt = -9; leaps = 0; ARC.start();
   $('title').classList.add('hidden');
   $('hint').classList.add('show');
   SEA.chime(440);
@@ -871,7 +871,8 @@ function updateRide(dt, steer) {
       );
     }
   }
-  if (rideTime - leapAt < .25 && boat.airLift < .06) { leapAt = -9; leaps++; const great = h > amp * .1; boat.airVy = great ? 4.6 : 3.1; boat.airLift = .02; boat.surfBoost = 1; SEA.crestWhoosh(); const q = scr(boat.x, h + 1.6, boat.z); if (great) ARC.add(25, q[0], q[1], 'Great leap!'); for (let k = 0; k < 10; k++) spawnSpray(boat.x + (Math.random() - .5) * 2, h + .4, boat.z - .8, (Math.random() - .5) * 4, 2 + Math.random() * 2, boat.vz * .4, .3, .8); }
+  if (rideTime - leapAt < .25 && boat.airLift < .06) { leapAt = -9; lastLeap = rideTime; leaps++; const great = h > amp * .1; boat.airVy = great ? 4.6 : 3.1; boat.airLift = .02; boat.surfBoost = 1; SEA.crestWhoosh(); const q = scr(boat.x, h + 1.6, boat.z); if (great) ARC.add(25, q[0], q[1], 'Great leap!'); for (let k = 0; k < 10; k++) spawnSpray(boat.x + (Math.random() - .5) * 2, h + .4, boat.z - .8, (Math.random() - .5) * 4, 2 + Math.random() * 2, boat.vz * .4, .3, .8); }
+  if (Math.abs(steer) > .1 || rideTime - lastLeap < 1) busy = rideTime;      /* the sea gives nothing to a boat that only drifts */
   boat.prevSlopeDz = sl.dz;
 
   /* Float arc physics (gentle weightless hang at crest, smooth landing onto downhill slope) */
@@ -886,7 +887,7 @@ function updateRide(dt, steer) {
   const drafting = updateSistersAndWakes(dt);
   if (drafting) {
     boat.draftBoost = Math.min(1.0, boat.draftBoost + dt * 1.9);
-    boat.draftTime += dt; if (boat.draftTime > .8) { boat.draftTime = 0; const q = scr(boat.x, h + 1.4, boat.z); ARC.add(10, q[0], q[1], 'In her wake!'); }
+    boat.draftTime += dt; if (Math.abs(steer) > .1 || rideTime - lastLeap < 2) mine = rideTime; if (boat.draftTime > 1.2 && rideTime - mine < 1.5) { boat.draftTime = 0; const q = scr(boat.x, h + 1.4, boat.z); ARC.add(10, q[0], q[1], 'In her wake!'); }
   } else {
     boat.draftBoost = Math.max(0, boat.draftBoost - dt * 1.1);
   }
