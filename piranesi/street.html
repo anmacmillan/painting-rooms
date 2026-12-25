@@ -52,7 +52,7 @@
 
 <script src="../common/start.js"></script>
 <script src="../common/sound.js"></script>
-<script src="../common/run.js"></script>
+<script src="../common/run.js"></script><script src="../common/pull.js"></script><script>window.MADE = ['ink', 'Wipe the ink off the copper plate!'];</script>
 <script src="../common/lead.js"></script>
 <script>window.RUNS = true;</script>
 <script type="module">
@@ -350,7 +350,7 @@ const TABS = [
 function startTab(i) { tab = i; tabT = 0; state = 'tab'; seen.add(i); me.speed = 0; $('meltImg').src = TABS[i].img; $('melt').classList.toggle('slow', !!TABS[i].last); bubble.classList.remove('show'); bubbleG = null; $('tip').classList.add('hidden'); $('sketch').classList.remove('show'); SND.whoosh(0.1); if (i === 2) { stateWant = 1; lampM.color.set('#ffd23a'); } }
 const tabFov = T => { const c = T.cam(), ph = Math.min(innerHeight, innerWidth / T.asp); return 2 * Math.atan(Math.tan(c.fov * PI / 360) * innerHeight / ph) / D2R; };
 function tableau(dt) {
-  const T = TABS[tab], last = !!T.last; tabT += dt; if (window.__road.dbg.hold) tabT = Math.min(tabT, 3.4); const k = Math.min(1, dt * 2.4);
+  const T = TABS[tab], last = !!T.last; tabT += dt * MAKE(); if (window.__road.dbg.hold) tabT = Math.min(tabT, 3.4); const k = Math.min(1, dt * 2.4);
   me.x += (T.stand[0] - me.x) * k; me.z += (T.stand[1] - me.z) * k; turnTo(T.stand[2], k); if (tab === 2) bridgeA += (A_UP - bridgeA) * Math.min(1, dt * 0.8);
   if (tabT > 2.6 && !$('plate').classList.contains('show') && tabT < 3.5) { plate(T.id, T.title, T.line, T.asp); [1, 3, 4, 6, 8].forEach((n, i) => SND.bell(n, 0.06, i * 0.22)); }
   if (!last && tabT > 1.6 && tabT < 6.4 && RUN.tap()) tabT = 6.4;      /* a tap puts the picture away */

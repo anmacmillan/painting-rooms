@@ -222,7 +222,7 @@ function update(dt) {
     const next = STAGES[G.stage];
     if (next && state === 'play' && next.ready(progS, me, E)) { state = 'way'; wp = next; wpT = 0; me.speed = 0; $('melt').src = wp.img; bubble.classList.remove('show'); $('warn').classList.remove('show'); $('plate').classList.remove('show'); E.liveT = 0; SND.whoosh(0.07); wp.enter(me); }
     if (state === 'way' && wp.key === 'wall' && !wp.painted && wpT > 2.6) { if (!BRUSH.on) BRUSH.open([...G.got], G.wet > 0 ? 11 : 6, cov => { wp.painted = true; SC.gain(Math.round(cov * 40) * 10, cov > .9 ? 'A masterpiece!' : 'Painted in a hurry', 3); quake = 2.4; boom(0.7); }); BRUSH.step(dt); if (BRUSH.on) return; }      /* the clock of the scene waits while she paints */
-    if (state === 'way') { wpT += dt; if (wp.key !== 'wall' && wpT > 1.4 && wpT < wp.tEnd - 1.45 && RUN.tap()) wpT = wp.tEnd - 1.45; if (window.__road.holdStage) wpT = Math.min(wpT, wp.holdAt); wp.update(wpT, dt, me);
+    if (state === 'way') { wpT += dt * MAKE(); if (wp.key !== 'wall' && wpT > 1.4 && wpT < wp.tEnd - 1.45 && RUN.tap()) wpT = wp.tEnd - 1.45; if (window.__road.holdStage) wpT = Math.min(wpT, wp.holdAt); wp.update(wpT, dt, me);
       if (wpT > wp.tPlate && !wp.plated) { wp.plated = true; SC.award(wp.title, null, wp.title); plate(wp.title, wp.line, wp.quote); }
       if (wp.stones) wp.stones(wpT); else if (wpT > wp.tMelt && wpT < wp.tEnd - 1.4) { $('melt').classList.add('show'); document.body.classList.add('melting'); }
       if (wpT > wp.tEnd - 1.4) { $('melt').classList.remove('show', 'stones'); $('melt').style.opacity = ''; $('tess').style.display = 'none'; document.body.classList.remove('melting'); $('plate').classList.remove('show'); }

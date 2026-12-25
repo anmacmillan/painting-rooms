@@ -40,7 +40,7 @@
 
 <script src="../common/start.js"></script>
 <script src="../common/sound.js"></script>
-<script src="../common/run.js"></script>
+<script src="../common/run.js"></script><script src="../common/pull.js"></script><script>window.MADE = ['dark', 'Your finger is the candle: light the picture!'];</script>
 <script>window.RUNS = true;</script>
 <script type="module">
 import * as THREE from 'three';
@@ -370,16 +370,16 @@ function update(dt) {
     if (state === 'try') { tryT += dt; const k = Math.min(1, dt * 2.5); stand(meG, tryS.F, HOOK[tryS.key].back, tryS.look, k); me.x = meG.position.x; me.z = meG.position.z; me.y = meG.position.y; me.speed = 0; stand(painter, tryS.F, tryS.man, tryS.look, k); FIG.pose(painter, 0, 0);
       if (tryT > 0.9 && tryT < 1.0) say(painter, FLAT[(tryS.tried - 1) % FLAT.length], 4.4);
       if (tryT > 5.2) { state = 'play'; hung = null; me.yaw = Math.PI - meG.rotation.y; progS = nearest(me.x, me.z, tryS.s).s; nag = time + 9; tryS = null; } }
-    if (state === 'way') { wpT += dt * 1.8; const k = Math.min(1, dt * 2.5), q = wp.quick, t0 = q ? 1.4 : 1.8, t1 = q ? 2.4 : 3.0, t2 = q ? 5.8 : 7.0, t3 = q ? 6.8 : 8.0; if (RUN.tap() && wpT > t0 + 0.2 && wpT < t2) wpT = t2;      /* a tap puts the picture away */
+    if (state === 'way') { wpT += dt * 1.8 * MAKE(); const k = Math.min(1, dt * 2.5), q = wp.quick, t0 = q ? 1.4 : 1.8, t1 = q ? 2.4 : 3.0, t2 = q ? 5.8 : 7.0, t3 = q ? 6.8 : 8.0; if (RUN.tap() && wpT > t0 + 0.2 && wpT < t2) wpT = t2;      /* a tap puts the picture away */
       stand(meG, wp.F, wp.boy, wp.look, k); me.x = meG.position.x; me.z = meG.position.z; me.y = LAND; stand(painter, wp.F, wp.man, wp.look, k); FIG.pose(painter, 0, 0);
       if (wp.say && wpT > 0.7 && wpT < 0.8) say(wp.who, wp.say, 3.6);
       if (wpT > t0 && wpT < t0 + 0.1) plate(wp.title, wp.line); if (wpT > t1 && wpT < t2) { $('melt').classList.add('show'); document.body.classList.add('melting'); }
       if (wpT > t2) { $('melt').classList.remove('show'); document.body.classList.remove('melting'); $('plate').classList.remove('show'); }
       if (wpT > t3) { state = 'play'; bubble.classList.remove('show'); me.yaw = Math.PI - meG.rotation.y; $('melt').classList.remove('quick'); document.body.classList.remove('quick'); pS = nearest(painter.position.x, painter.position.z, wp.s).s; progS = nearest(me.x, me.z, wp.s).s; say(painter, wp.after, 4.2); hop = time + 8; hung = null; const p = at(progS + 3); me.yaw = Math.atan2(p.dx, -p.dz); wp = null; } }
     // the end, at the door of Sant'Agostino: the boy holds up the lantern, and the pilgrims' Madonna is there
-    if (state === 'tableau') { endT += dt * HURRY(); const k = Math.min(1, dt * 1.6); stand(meG, END.F, END.boy, END.look, k); me.x = meG.position.x; me.z = meG.position.z; me.y = meG.position.y; me.speed = 0; stand(painter, END.F, END.man, END.look, k); FIG.pose(painter, 0, 0);
+    if (state === 'tableau') { endT += dt * (MAKE() && HURRY()); const k = Math.min(1, dt * 1.6); stand(meG, END.F, END.boy, END.look, k); me.x = meG.position.x; me.z = meG.position.z; me.y = meG.position.y; me.speed = 0; stand(painter, END.F, END.man, END.look, k); FIG.pose(painter, 0, 0);
       if (endT > 1.2 && endT < 1.3) say(painter, 'There. One light, from high on the left, and the rest in the dark. Now look.', 4.5);
-      if (endT > 5.0 && endT < 5.1) plate('Madonna di Loreto', "Caravaggio, about 1604–06 · Sant'Agostino, Rome");
+      if (endT > 5.0 && endT < 6.1) plate('Madonna di Loreto', "Caravaggio, about 1604–06 · Sant'Agostino, Rome");
       if (endT > 8.0) { $('melt').classList.add('show'); document.body.classList.add('melting'); }
       if (endT > 18) { state = 'done'; SC.finish(); $('plate').classList.remove('show'); $('end').classList.remove('hidden'); $('melt').classList.remove('show'); } }
 

@@ -38,7 +38,7 @@
 
 <script src="../common/start.js"></script>
 <script src="../common/sound.js"></script>
-<script src="../common/run.js"></script>
+<script src="../common/run.js"></script><script src="../common/pull.js"></script><script>window.MADE = ['grey', 'Paint it in with your finger!'];</script>
 <script>window.RUNS = true;</script>
 <script type="module">
 import * as THREE from 'three';
@@ -377,19 +377,19 @@ function update(dt) {
       [TC.g1, TC.g2].forEach((q, i) => { const [x, z] = sideR(TC.pG, i ? 0.5 : -0.3, (i ? 1.2 : -1.2) * (1 + 1.6 * TC.open) + (i ? 0 : -0.4 * TC.open)); q.visible = !far; q.position.set(x, floorAt(x, z) ?? LAND, z); faceTo(q, me.x, me.z, Math.min(1, dt * 3)); pose(q, 0, 0); }); TC.lady.visible = !far; pose(TC.lady, 0, 0); if (TC.screened) faceTo(TC.lady, me.x, me.z, Math.min(1, dt * 2));
       goalEl.style.display = g ? 'block' : 'none'; if (g && goalEl.textContent !== '➜ ' + g) goalEl.textContent = '➜ ' + g; }
     for (const k in WAY) if (state === 'play' && !seen[k] && (k === 'greet' ? leg === 1 && TEACH.still > 0.7 : TEACH.screened && prog.s > WAY[k].s - 6 && prog.s < WAY[k].s + 6)) { state = 'way'; wp = WAY[k]; wp.key = k; seen[k] = true; wpT = 0; me.speed = 0; $('melt').src = wp.img; bubble.classList.remove('show'); SND.whoosh(0.07); }
-    if (state === 'way') { wpT += dt * 1.8; if (RUN.tap() && wpT > 2.9 && wpT < 7.8) wpT = 7.8;      /* a tap puts the picture away */ const [ds, dv] = wp.stage(), p = at(ds), [tx, tz] = side(p, 0, dv); me.x += (tx - me.x) * Math.min(1, dt * 2.5); me.z += (tz - me.z) * Math.min(1, dt * 2.5); me.y = floorAt(me.x, me.z) ?? LAND; meG.position.set(me.x, me.y, me.z);
+    if (state === 'way') { wpT += dt * 1.8 * MAKE(); if (RUN.tap() && wpT > 2.9 && wpT < 7.8) wpT = 7.8;      /* a tap puts the picture away */ const [ds, dv] = wp.stage(), p = at(ds), [tx, tz] = side(p, 0, dv); me.x += (tx - me.x) * Math.min(1, dt * 2.5); me.z += (tz - me.z) * Math.min(1, dt * 2.5); me.y = floorAt(me.x, me.z) ?? LAND; meG.position.set(me.x, me.y, me.z);
       faceTo(meG, beatrice.position.x, beatrice.position.z, dt * 4); pose(meG, 0, 0); TURN(meG, 'upperarmR', -24, -10); TURN(meG, 'forearmR', -118, -38);                                     // his hand goes to his heart
-      if (wpT > 2.6 && wpT < 2.7) plate(wp.title, wp.line); if (wpT > 3.8 && wpT < 7.8) { $('melt').classList.add('show'); document.body.classList.add('melting'); }
+      if (wpT > 2.6 && wpT < 3.7) plate(wp.title, wp.line); if (wpT > 3.8 && wpT < 7.8) { $('melt').classList.add('show'); document.body.classList.add('melting'); }
       if (wpT > 7.8) { $('melt').classList.remove('show'); document.body.classList.remove('melting'); $('plate').classList.remove('show'); }
       if (wpT > 10) { state = 'play'; me.yaw = Math.PI - meG.rotation.y; beatrice.userData.aR.rotation.x = 0; beatrice.userData.hd.rotation.y = 0; if (wp.after[1]) say(wp.after[0] || meG, wp.after[1], 4);
         if (wp.key === 'greet') { leg = 2; triS = S_TURN + 4; progS = S_TURN + 1; } else { leg = 3; triS = S_BRIDGE + 6; } wp = null; hop = time + 6; } }
     // the end, out on the bridge at sunset: she kneels, her face lifted and her eyes closed, and a red dove comes to her hands
     if (state === 'play' && leg === 3 && prog.s > sEnd - 9) { state = 'tableau'; endT = 0; SND.setTrack('aria.mp3', 4); bubble.classList.remove('show'); $('melt').src = 'images/beata.jpg'; $('melt').classList.add('slow'); [2, 4, 5, 7, 9, 11].forEach((n, k) => SND.bell(n, 0.07, 0.4 + k * 0.3)); }
-    if (state === 'tableau') { endT += dt * HURRY(); const p = at(sEnd), k = Math.min(1, endT / 3); stand(beatrice, sEnd, 0, sEnd + 2, -12); kneel(beatrice, smooth01(k));
+    if (state === 'tableau') { endT += dt * (MAKE() && HURRY()); const p = at(sEnd), k = Math.min(1, endT / 3); stand(beatrice, sEnd, 0, sEnd + 2, -12); kneel(beatrice, smooth01(k));
       const [tx, tz] = side(at(sEnd - 7), 0, 2.5); me.x += (tx - me.x) * dt * 1.5; me.z += (tz - me.z) * dt * 1.5; me.speed = 0; me.y = floorAt(me.x, me.z) ?? DECK; meG.position.set(me.x, me.y, me.z); faceTo(meG, beatrice.position.x, beatrice.position.z, dt * 3); pose(meG, 0, 0);
       dove.visible = endT > 2; const fw = [Math.sin(beatrice.rotation.y), Math.cos(beatrice.rotation.y)], dk = clamp((endT - 2) / 4, 0, 1), hp = hands(beatrice, fw); dove.position.set(mix(hp.x + 6 * fw[0], hp.x, dk), mix(DECK + 4, hp.y, dk), mix(hp.z + 6 * fw[1], hp.z, dk)); faceTo(dove, beatrice.position.x, beatrice.position.z, 1);
       const fl = Math.sin(time * 20) * (1 - dk * 0.7); dove.userData.wL.rotation.z = fl; dove.userData.wR.rotation.z = -fl;
-      if (endT > 5.0 && endT < 5.1) plate('Beata Beatrix', 'Dante Gabriel Rossetti, about 1864–70 · this version, Art Institute of Chicago');
+      if (endT > 5.0 && endT < 6.1) plate('Beata Beatrix', 'Dante Gabriel Rossetti, about 1864–70 · this version, Art Institute of Chicago');
       if (endT > 8.0) { $('melt').classList.add('show'); document.body.classList.add('melting'); }
       if (endT > 18) { state = 'done'; SC.finish(); $('plate').classList.remove('show'); $('end').classList.remove('hidden'); $('melt').classList.remove('show'); } }
 

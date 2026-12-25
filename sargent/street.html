@@ -34,7 +34,7 @@
   /* the plain next step, always at the foot of the screen while she is playing */
   #goal { position:fixed; left:50%; bottom:108px; transform:translateX(-50%); z-index:6; max-width:92vw; padding:.45em 1.1em; border-radius:999px; background:rgba(36,30,58,.84); color:#f4efe2; border:2px solid rgba(255,201,138,.7); font:600 clamp(15px,2vw,21px) "Iowan Old Style",Palatino,Georgia,serif; text-align:center; pointer-events:none; display:none; } #goal b { color:#ffc98a; }
 </style>
-<script src="../common/start.js"></script>
+<script src="../common/start.js"></script><script src="../common/pull.js"></script><script>window.MADE = ['night', 'Paint in the lantern light!'];</script>
 <script type="importmap">{ "imports": { "three": "../vendor/three@0.160.0/build/three.module.js", "three/addons/": "../vendor/three@0.160.0/examples/jsm/" } }</script>
 </head>
 <body>
@@ -490,19 +490,19 @@ function update(dt) {
 
     // ---- their mother at the garden door: the view becomes her portrait for a moment, and lets you go
     if (playing && !seenMother && Math.hypot(me.x - MOTHER.x, me.z - MOTHER.z) < 3.4 && !me.air) { state = 'portrait'; seenMother = true; wpT = 0; me.speed = 0; $('tip').classList.add('hidden'); noteT = 0; $('melt').src = 'images/mrs_barnard.jpg'; $('melt').classList.add('quick'); document.body.classList.add('quick'); bubble.classList.remove('show'); SND.bell(6, 0.06); }
-    if (state === 'portrait') { wpT += dt;
-      if (wpT > 1.8 && wpT < 1.9) plate('Mrs Frederick Barnard', 'John Singer Sargent, 1885 · Tate, London');
+    if (state === 'portrait') { wpT += dt * MAKE();
+      if (wpT > 1.8 && wpT < 2.9) plate('Mrs Frederick Barnard', 'John Singer Sargent, 1885 · Tate, London');
       if (wpT > 2.6 && wpT < 6.0) { $('melt').classList.add('show'); document.body.classList.add('melting'); }
       if (wpT > 6.0) { $('melt').classList.remove('show'); document.body.classList.remove('melting'); $('plate').classList.remove('show'); }
       if (wpT > 8.0) { state = 'play'; $('melt').classList.remove('quick'); document.body.classList.remove('quick'); $('melt').src = 'images/carnation.jpg'; me.yaw = 0.3 + Math.PI; note('Their mother, painted that same autumn. Now the lanterns!', 4); } }
 
     // ---- the figures
     if (state === 'tableau' || state === 'done') {      // each goes to her place among the lilies; the picture composes itself
-      endT += dt * HURRY();
+      endT += dt * (MAKE() && HURRY());
       for (const [o, g, w] of [[me, G, who], [sis, S, other(who)]]) { const sp = SPOT[w], d = Math.hypot(sp.x - o.x, sp.z - o.z);
         if (!o.there) { const v = Math.min(6.5, Math.max(1.2, d * 2.4)) * dt; if (d < 0.12 || endT > 5) { o.there = endT; o.x = sp.x; o.z = sp.z; } else { o.x += (sp.x - o.x) / d * Math.min(d, v); o.z += (sp.z - o.z) / d * Math.min(d, v); o.ph += dt * 9; g.rotation.y += wrap(Math.atan2(sp.x - o.x, sp.z - o.z) - g.rotation.y) * Math.min(1, dt * 8); pose(g, o.ph, Math.min(1, d * 0.8)); } o.y = ground(o.x, o.z); g.position.set(o.x, o.y, o.z); g.rotation.z = 0; }
         else { const k = sstep(0, 1.4, endT - o.there); g.position.set(sp.x, ground(sp.x, sp.z), sp.z); g.rotation.y += wrap(sp.ry - g.rotation.y) * Math.min(1, dt * 4); tableauPose(g, w, k); if (k >= 1) { const L = w === 'dolly' ? TA : TB; if (!L.lit) { setLit(L, true); SND.hiss(); SND.bell(w === 'dolly' ? 7 : 9, 0.07); } } } }
-      if (endT > 6.5 && endT < 6.6) plate('Carnation, Lily, Lily, Rose', 'John Singer Sargent, 1885–86 · Tate Britain, London'); if (endT > 10.5) { $('melt').classList.add('show'); document.body.classList.add('melting'); }
+      if (endT > 6.5 && endT < 7.6) plate('Carnation, Lily, Lily, Rose', 'John Singer Sargent, 1885–86 · Tate Britain, London'); if (endT > 10.5) { $('melt').classList.add('show'); document.body.classList.add('melting'); }
       if (endT > 20 && state === 'tableau') { state = 'done'; SC.finish(); card(); $('plate').classList.remove('show'); $('end').classList.remove('hidden'); $('melt').classList.remove('show'); $('lan').classList.add('hidden'); }
     } else {
       G.position.set(me.x, me.y, me.z); G.rotation.y = Math.PI - me.yaw; G.rotation.z = -me.lean; pose(G, me.ph, me.air ? 0.4 : pace, me.air);

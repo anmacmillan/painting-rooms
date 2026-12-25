@@ -41,7 +41,7 @@
 
 <script src="../common/start.js"></script>
 <script src="../common/sound.js"></script>
-<script src="../common/run.js"></script>
+<script src="../common/run.js"></script><script src="../common/pull.js"></script><script>window.MADE = ['brown', 'Brown first, then colour on top. Paint it in!'];</script>
 <script>window.RUNS = true;</script>
 <script type="module">
 import * as THREE from 'three';
@@ -308,7 +308,7 @@ function update(dt) {
     }
     // waypoints: the scene is set as the painting, the view takes the painter's place, melts into the picture, and lets her go
     for (const k in WAY) if (state === 'play' && !seen[k] && prog.s > WAY[k].s - 5 && prog.s < WAY[k].s + 7) { state = 'way'; wp = WAY[k]; wp.key = k; seen[k] = true; wpT = 0; me.speed = 0; $('melt').src = wp.img; bubble.classList.remove('show'); SND.whoosh(0.07); }
-    if (state === 'way') { wpT += dt * 1.4; if (window.__road.holdStage) wpT = Math.min(wpT, 2.6); const k = Math.min(1, dt * 2.5), t0 = 1.6, t1 = 2.8, t2 = 7.4, t3 = 8.4; if (RUN.tap() && wpT > t0 + 0.2 && wpT < t2) wpT = t2;      /* a tap puts the picture away */
+    if (state === 'way') { wpT += dt * 1.4 * MAKE(); if (window.__road.holdStage) wpT = Math.min(wpT, 2.6); const k = Math.min(1, dt * 2.5), t0 = 1.6, t1 = 2.8, t2 = 7.4, t3 = 8.4; if (RUN.tap() && wpT > t0 + 0.2 && wpT < t2) wpT = t2;      /* a tap puts the picture away */
       stand(meG, wp.F, wp.kid, wp.look, k); me.x = meG.position.x; me.z = meG.position.z; me.y = LAND;
       if (wp.key === 'bower') sitRubens(); else { stand(painter, wp.F, wp.man, wp.look, k); FIG.pose(painter, 0, 0); T(painter, 'head', -14); }
       if (wpT > t0 && wpT < t0 + 0.1) plate(wp.title, wp.line); if (wpT > t1 && wpT < t2) { $('melt').classList.add('show'); document.body.classList.add('melting'); }
@@ -329,10 +329,10 @@ function update(dt) {
       TC.sailK = clamp(TC.sailK + (TC.step >= 2 ? dt / 2.2 : -dt * 3), 0, 1); TC.sail.scale.y = 1 - 0.94 * TC.sailK * TC.sailK * (3 - 2 * TC.sailK); TC.layK = clamp(TC.layK + (TC.step >= 3 ? -dt / 3.0 : dt * 3), 0, 1); TC.lay.material.opacity = TC.layK; TC.lay.visible = TC.layK > 0.01;
       if (state === 'show') { showT += dt; FIG.pose(meG, 0, 0); if (showT > 4.2) { state = 'play'; TC.nag = time + 10; say(painter, 'There: every figure in its place, in chalk. Now it wants paint. My colours, child!', 5); } }
       goalEl.style.display = g ? 'block' : 'none'; if (g && goalEl.textContent !== '➜ ' + g) goalEl.textContent = '➜ ' + g; }
-    if (state === 'tableau') { endT += dt * HURRY(); if (window.__road.holdStage) endT = Math.min(endT, 3.0); const k = Math.min(1, dt * 1.6); stand(meG, END.F, END.kid, END.look, k); me.x = meG.position.x; me.z = meG.position.z; me.y = LAND; me.speed = 0; stand(painter, END.F, END.man, END.look, k); FIG.pose(painter, 0, 0); T(painter, 'head', -16);
+    if (state === 'tableau') { endT += dt * (MAKE() && HURRY()); if (window.__road.holdStage) endT = Math.min(endT, 3.0); const k = Math.min(1, dt * 1.6); stand(meG, END.F, END.kid, END.look, k); me.x = meG.position.x; me.z = meG.position.z; me.y = LAND; me.speed = 0; stand(painter, END.F, END.man, END.look, k); FIG.pose(painter, 0, 0); T(painter, 'head', -16);
       // the picture is shown promptly on arrival: one line from the master, the plate, and the view dissolves (4 s after arriving; it was 11.5 s, behind a slower fade)
       if (endT > 0.5 && endT < 0.6) say(painter, END.say1, 3.2);
-      if (endT > 3.0 && endT < 3.1) plate(END.title, END.line);
+      if (endT > 3.0 && endT < 4.1) plate(END.title, END.line);
       if (endT > 4.0) { $('melt').classList.add('show'); document.body.classList.add('melting'); bubble.classList.remove('show'); }
       if (endT > 13.5) { state = 'done'; SC.finish(); $('plate').classList.remove('show'); $('end').classList.remove('hidden'); $('melt').classList.remove('show'); } }
 

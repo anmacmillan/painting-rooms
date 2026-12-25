@@ -43,7 +43,7 @@
 
 <script src="../common/start.js"></script>
 <script src="../common/sound.js"></script>
-<script src="../common/run.js"></script>
+<script src="../common/run.js"></script><script src="../common/pull.js"></script><script>window.MADE = ['night', 'Brush in the light!'];</script>
 <script>window.RUNS = true;</script>
 <script type="module">
 import * as THREE from 'three';
@@ -505,7 +505,7 @@ function update(dt) {
     for (const k in EASELS) EASELS[k].visible = k === 'terrace' ? !seen.terrace || (wp && wp.key === 'terrace') : (wp && wp.easel === k) || (k === 'end' && (state === 'tableau' || state === 'done'));
     // waypoints: the scene is set as the painting, the view takes the painter's place, melts into the picture, and lets the boy go
     for (const k in WAY) if (state === 'play' && !seen[k] && (k === 'terrace' ? GREAT.lit : prog.s > WAY[k].s - 5 && prog.s < WAY[k].s + 7)) { state = 'way'; wp = WAY[k]; wp.key = k; seen[k] = true; wpT = 0; me.speed = 0; $('melt').src = wp.img; $('melt').classList.toggle('quick', !!wp.quick); document.body.classList.toggle('quick', !!wp.quick); bubble.classList.remove('show'); SND.whoosh(0.07); }
-    if (state === 'way') { wpT += dt * 1.8; if (window.__road.holdStage) wpT = Math.min(wpT, 2.6); const k = Math.min(1, dt * 2.5), q = wp.quick, t0 = q ? 1.4 : 1.8, t1 = q ? 2.4 : 3.0, t2 = q ? 5.8 : 7.0, t3 = q ? 6.8 : 8.0; if (RUN.tap() && wpT > t0 + 0.2 && wpT < t2) wpT = t2;      /* a tap puts the picture away */
+    if (state === 'way') { wpT += dt * 1.8 * MAKE(); if (window.__road.holdStage) wpT = Math.min(wpT, 2.6); const k = Math.min(1, dt * 2.5), q = wp.quick, t0 = q ? 1.4 : 1.8, t1 = q ? 2.4 : 3.0, t2 = q ? 5.8 : 7.0, t3 = q ? 6.8 : 8.0; if (RUN.tap() && wpT > t0 + 0.2 && wpT < t2) wpT = t2;      /* a tap puts the picture away */
       stand(meG, wp.F, wp.boy, wp.look, k); me.x = meG.position.x; me.z = meG.position.z; me.y = LAND; stand(painter, wp.F, wp.man, wp.look, k); FIG.pose(painter, 0, 0); atEasel(painter); pack.visible = false;
       if (wpT > t0 && wpT < t0 + 0.1) plate(wp.title, wp.line); if (wpT > t1 && wpT < t2) { $('melt').classList.add('show'); document.body.classList.add('melting'); }
       if (wpT > t2) { $('melt').classList.remove('show'); document.body.classList.remove('melting'); $('plate').classList.remove('show'); }
@@ -514,10 +514,10 @@ function update(dt) {
     atEnd = state === 'play' && seen.terrace && seen.cafe && (prog.s > S_END || (atEnd && prog.s > S_END - 120)); if (atEnd && !endNeed) endNeed = Math.min(NEED, litN + (JET.lit ? 1 : 2));      /* never more than the jet and one lamp to go back for */
     if (atEnd && !(JET.lit && litN >= endNeed) && time > lampNag) { lampNag = time + 8; say(painter, !JET.lit ? 'I paint by the gas, Camille. Light the jet above me!' : 'Still too black behind us, and I use no black. Light the lamps along the bank!', 4.5); }
     if (state === 'play' && seen.terrace && seen.cafe && prog.s > S_END && JET.lit && litN >= endNeed) { state = 'tableau'; seen.yh = true; endT = 0; bubble.classList.remove('show'); $('melt').src = 'images/rhone.jpg'; $('melt').classList.add('slow'); [0, 2, 4, 6, 8, 9].forEach((n, k) => SND.bell(n, 0.07, 0.4 + k * 0.45)); }
-    if (state === 'tableau') { endT += dt * HURRY(); if (window.__road.holdStage) endT = Math.min(endT, 8.8); const k = Math.min(1, dt * 1.6); stand(meG, END.F, END.boy, END.man, k); me.x = meG.position.x; me.z = meG.position.z; me.y = LAND; me.speed = 0; stand(painter, END.F, END.man, END.look, k); FIG.pose(painter, 0, 0); atEasel(painter); pack.visible = false;
+    if (state === 'tableau') { endT += dt * (MAKE() && HURRY()); if (window.__road.holdStage) endT = Math.min(endT, 8.8); const k = Math.min(1, dt * 1.6); stand(meG, END.F, END.boy, END.man, k); me.x = meG.position.x; me.z = meG.position.z; me.y = LAND; me.speed = 0; stand(painter, END.F, END.man, END.look, k); FIG.pose(painter, 0, 0); atEasel(painter); pack.visible = false;
       if (endT > 1.2 && endT < 1.3) say(painter, 'I go outside at night to paint the stars.', 4.2);
       if (endT > 6.2 && endT < 6.3) say(painter, 'The starry sky, painted at night itself, under a gas jet.', 4.6);
-      if (endT > 9.0 && endT < 9.1) plate('Starry Night Over the Rhône', "Vincent van Gogh, September 1888 · Musée d'Orsay, Paris");
+      if (endT > 9.0 && endT < 10.1) plate('Starry Night Over the Rhône', "Vincent van Gogh, September 1888 · Musée d'Orsay, Paris");
       if (endT > 11.5) { $('melt').classList.add('show'); document.body.classList.add('melting'); bubble.classList.remove('show'); }
       if (endT > 21.5) { state = 'done'; SC.finish(); $('plate').classList.remove('show'); $('end').classList.remove('hidden'); $('melt').classList.remove('show'); } }
 

@@ -42,7 +42,7 @@
 
 <script src="../common/start.js"></script>
 <script src="../common/sound.js"></script>
-<script src="../common/run.js"></script>
+<script src="../common/run.js"></script><script src="../common/pull.js"></script><script>window.MADE = ['grey', 'Stroke the colours on!'];</script>
 <script>window.RUNS = true;</script>
 <script type="module">
 import * as THREE from 'three';
@@ -402,9 +402,9 @@ function update(dt) {
     if (state === 'play' && sisS >= sEnd && floorD > 0 && time > feelNag) { const dA = Math.hypot(me.x - sisA.position.x, me.z - sisA.position.z); if (dA > 4.5) { feelNag = time + 7; say(sisA, 'Come and stand with us! It is quiet here.', 3.5); } else if (Math.abs(me.speed) >= 0.65) { feelNag = time + 5; say(sisA, 'Be still with us by the rail! Look out at the water.', 3.5); } }
     if (state === 'play' && sisS >= sEnd && floorD <= 0 && dread < 0.2 && Math.min(Math.hypot(me.x - sisA.position.x, me.z - sisA.position.z), Math.hypot(me.x - sisB.position.x, me.z - sisB.position.z)) < 4.5) { state = 'tableau'; endT = 0; SND.bell(4, 0.08); [2, 4, 5, 7, 9, 11].forEach((n, k) => SND.bell(n, 0.07, 0.4 + k * 0.28)); bubble.classList.remove('show'); }
     if (state === 'tableau') {            // she takes her place at the rail, and the picture composes itself
-      endT += dt * HURRY(); const p = at(sEnd + 0.1), tx = p.x - p.dz * 2.05, tz = p.z + p.dx * 2.05; me.x += (tx - me.x) * dt * 2; me.z += (tz - me.z) * dt * 2; me.speed = 0; me.y = floorAt(me.x, me.z) ?? me.y; me.yaw += (Math.atan2(-p.dz, -p.dx) - me.yaw) * dt * 2;
+      endT += dt * (MAKE() && HURRY()); const p = at(sEnd + 0.1), tx = p.x - p.dz * 2.05, tz = p.z + p.dx * 2.05; me.x += (tx - me.x) * dt * 2; me.z += (tz - me.z) * dt * 2; me.speed = 0; me.y = floorAt(me.x, me.z) ?? me.y; me.yaw += (Math.atan2(-p.dz, -p.dx) - me.yaw) * dt * 2;
       meG.rotation.y = Math.PI - me.yaw; pose(meG, 0, 0); meG.userData.rig.rotation.x = 0.2;
-      if (endT > 3.5 && endT < 3.6) plate('The Girls on the Bridge', 'Edvard Munch, about 1901 · National Museum, Oslo'); if (endT > 7.5) { $('melt').classList.add('show'); document.body.classList.add('melting'); }
+      if (endT > 3.5 && endT < 4.6) plate('The Girls on the Bridge', 'Edvard Munch, about 1901 · National Museum, Oslo'); if (endT > 7.5) { $('melt').classList.add('show'); document.body.classList.add('melting'); }
       if (endT > 17) { state = 'done'; SC.finish(); $('plate').classList.remove('show'); $('end').classList.remove('hidden'); $('melt').classList.remove('show'); }
     }
 
@@ -412,8 +412,8 @@ function update(dt) {
     const dScr = Math.hypot(me.x - screamer.position.x, me.z - screamer.position.z);
     if (state === 'play' && !seenScream && ((dScr < 3.6 && dread > 0.8) || prog.s > S_SCREAM + 1.5)) { state = 'scream'; seenScream = true; wpT = 0; me.speed = 0; $('melt').src = 'scream.jpg'; $('melt').classList.add('quick'); document.body.classList.add('quick'); bubble.classList.remove('show'); SND.whoosh(0.1); }
     if (state === 'scream') {
-      wpT += dt * 1.8; if (RUN.tap() && wpT > 2.7 && wpT < 7.0) wpT = 7.0;      /* a tap puts the picture away */
-      if (wpT > 2.4 && wpT < 2.5) plate('The Scream', 'Edvard Munch, 1893 · National Museum, Oslo');
+      wpT += dt * 1.8 * MAKE(); if (RUN.tap() && wpT > 2.7 && wpT < 7.0) wpT = 7.0;      /* a tap puts the picture away */
+      if (wpT > 2.4 && wpT < 3.5) plate('The Scream', 'Edvard Munch, 1893 · National Museum, Oslo');
       if (wpT > 3.4 && wpT < 7.0) { $('melt').classList.add('show'); document.body.classList.add('melting'); }
       if (wpT > 7.0) { $('melt').classList.remove('show'); document.body.classList.remove('melting'); $('plate').classList.remove('show'); }
       if (wpT > 9.2) { state = 'play'; $('melt').classList.remove('quick'); document.body.classList.remove('quick'); $('melt').src = 'paintings/girls_bridge.jpg'; say(sisA, 'Don\'t look at him! Run!', 3); hop = time + 6; floorD = 0.75; SC.keep('dread', { title: 'Dread: the sky screamed because you did', emoji: '😱' }); }

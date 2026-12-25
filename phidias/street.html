@@ -724,7 +724,7 @@ function update(dt) {
       st.k = sstep(1.55, 2.45, t); st.blueM.opacity = st.edgeM.opacity = st.k; st.slab.visible = t > 1.50;
       st.order.forEach((a, i) => { const ta = 2.4 + i * (1.3 / st.order.length); if (t > ta && !a.on) { petrify(a, true); SND.bell(9 + (i % 4), 0.05); SND.puff(0.05); } a.H.scale.z = mix(1, 0.34, sstep(ta - 0.1, ta + 0.5, t)); fade(a, sstep(4.6, 6.2, t)); });
       st.blueM.color.set('#2456a8').lerp(MARBLE, sstep(4.6, 6.2, t) * 0.92); st.edgeM.color.set('#f1e8d6').lerp(MARBLE, sstep(4.6, 6.2, t));
-      if (t > 3.9 && t < 4.0) plate(st); if (t > 6.4 && t < 11.2) { $('melt').classList.add('show'); document.body.classList.add('melting'); }
+      if (t > 3.9 && t < 5.0) plate(st); if (t > 6.4 && t < 11.2) { $('melt').classList.add('show'); document.body.classList.add('melting'); }
       if (t > 11.2 && !st.end) { $('melt').classList.remove('show'); document.body.classList.remove('melting'); $('plate').classList.remove('show'); for (const a of st.actors) { petrify(a, false); a.H.scale.z = 1; } st.blueM.opacity = st.edgeM.opacity = 0; st.slab.visible = false; }
       if (t > 13 && !st.end) { MEADOW.forEach(m => { m.visible = true; }); state = 'play'; stageI++; wp = null; camera.near = 0.2; camera.updateProjectionMatrix(); const p = at(progS + 3); me.yaw = Math.atan2(p.dx, -p.dz); if (st.after) say(phid, st.after, 4.5); }
       if (st.end && t > 15.5) { state = 'done'; SC.finish(); $('plate').classList.remove('show'); $('end').classList.remove('hidden'); $('melt').classList.remove('show'); document.body.classList.remove('melting'); } }
