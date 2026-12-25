@@ -474,10 +474,11 @@ function update(dt) {
     } else if (playing) duskT += dt;                                                              // a guest's clock runs on between the host's corrections
     if (time > lightCheck) { lightCheck = time + 0.25; hud(); }
     // ---- the few minutes: painted only in the mauve light, with every lantern lit and both girls still in their places
-    if (playing) { const m = mauveNow(), allL = litCount() === TOTAL, sp = SPOT[who], so = SPOT[other(who)], inMe = Math.hypot(me.x - sp.x, me.z - sp.z) < 1.5 && Math.abs(me.speed) < 2.5 && !me.air, inSis = Math.hypot(sis.x - so.x, sis.z - so.z) < 2.6;
+    if (playing) { const m = mauveNow(), allL = litCount() === TOTAL, sp = SPOT[who], so = SPOT[other(who)], inMe = Math.hypot(me.x - sp.x, me.z - sp.z) < 2.6 && !me.air && Math.abs(turn) < .5, inSis = Math.hypot(sis.x - so.x, sis.z - so.z) < 2.6;
       if (duskT < prevDusk - 0.1 * DUSK) { evening++; paintedThisEve = false; wasMauve = false; note('The light has gone for today. He could paint for only a few minutes each evening.', 6); say(painter, 'Gone! Tomorrow evening, then. Have everything ready.', 4.5); SND.whoosh(0.08); } prevDusk = duskT;
       if (allL && !wasAll && !m) say(painter, 'All ready. Now we wait for the light.', 3.5); wasAll = allL;
       if (m && !wasMauve) { say(painter, allL ? 'Now! The light is right. To your places, and keep still!' : 'The light is right and we are not ready! The lanterns, quick!', 4.5); SND.bell(8, 0.07); poseNag = time + 7; } wasMauve = m;
+      if (allL && inMe) { const k = Math.min(1, dt * 4); me.x += (sp.x - me.x) * k; me.z += (sp.z - me.z) * k; me.speed *= 1 - k; if (!linked) { sis.x += (so.x - sis.x) * k; sis.z += (so.z - sis.z) * k; } }      /* near enough: the ring draws them both into their places */
       if (m && allL && inMe && inSis) { paint = Math.min(1, paint + dt / POSE_S); if (!paintedThisEve) { paintedThisEve = true; SC.keep('mauve', { title: 'Evenings of mauve light: a few minutes of painting in each', emoji: '🏮' }); } }
       else if (m && allL && time > poseNag) { poseNag = time + 6; say(painter, inMe ? 'Where is your sister? To her place, quick!' : 'To your place among the lilies! It will not last.', 3.5); }
       for (const w of ['dolly', 'polly']) RINGS[w].material.opacity = allL ? (w === who ? 0.6 + 0.35 * Math.sin(time * 4) : 0.3) * (m ? 1 : 0.5) : 0;

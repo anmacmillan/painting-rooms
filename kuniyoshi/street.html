@@ -145,7 +145,7 @@
   #cue {
     position: fixed;
     left: 50%;
-    bottom: max(22px, env(safe-area-inset-bottom));
+    top: 74px;
     transform: translateX(-50%);
     max-width: min(760px, 88vw);
     padding: 8px 18px;
@@ -380,7 +380,7 @@
   <div class="kTitle" id="kTitle">Line up the colour block</div>
   <div class="kSub" id="kSub">Slide the colour into the registration corner (arrows or drag)</div>
   <canvas id="kentoCv" width="340" height="224"></canvas>
-  <button id="kentoSnap" type="button">Snap into register</button>
+  <button id="kentoSnap" type="button">Press!</button>
 </div>
 
 <button id="bJump" class="hidden" type="button" aria-label="Leap">Leap</button>
@@ -418,6 +418,8 @@
 <script src="../common/sound.js"></script>
 <script type="module">
 import * as THREE from 'three';
+import { arcade } from '../common/arcade.js';
+const ARC = arcade({ goal: 'Swat the ghost-fires! Find the five blocks', titles: ['Takiyasha the Witch and the Skeleton Spectre'] });
 import {
   BLOCK_INFO,
   makePlateMaterial,
@@ -758,7 +760,8 @@ const drag = { active: false, id: null, x0: 0, y0: 0, dx: 0, dy: 0, lastX: 0, la
 
 const cv = $('cv');
 cv.addEventListener('pointerdown', e => {
-  if (G.state !== 'play' && G.state !== 'register') return;
+  if (G.state === 'register') { press(); return; }
+  if (G.state !== 'play') return;
   PA.ensure();
   drag.active = true;
   drag.id = e.pointerId;
@@ -804,7 +807,7 @@ cv.addEventListener('pointerup', endDrag);
 cv.addEventListener('pointercancel', endDrag);
 
 $('bJump').addEventListener('pointerdown', e => { e.stopPropagation(); triggerJump(); });
-$('kentoSnap').addEventListener('click', () => { if (G.state === 'register') lockRegister(); });
+$('kentoSnap').addEventListener('click', () => { if (G.state === 'register') press(); });
 
 /* Mute button */
 $('bMute').addEventListener('click', () => {
@@ -820,13 +823,13 @@ function startRegister(idx) {
   G.activeIdx = idx;
   G.regTime = 0;
   const info = BLOCK_INFO[idx];
-  G.regOffset.set(info.regStart[0], info.regStart[1]);
+  G.swing = info.regStart; G.regOffset.set(info.regStart[0], info.regStart[1]);
   sharedUniforms.uAlignIdx.value = idx;
   sharedUniforms.uRegOffset.value.copy(G.regOffset);
   drag.active = false; drag.dx = drag.dy = 0; stickEl.style.display = 'none';
 
   $('kTitle').textContent = `Block ${idx + 1} · ${info.name}`;
-  $('kSub').textContent = 'Slide the colour into its corner';
+  $('kSub').textContent = 'Tap when the colour fits the lines!';
   $('kentoSnap').classList.remove('show');
   $('kentoBox').classList.add('show');
   $('bJump').classList.add('hidden');
@@ -836,6 +839,8 @@ function startRegister(idx) {
   if (SND && SND.bell) SND.bell(2 + idx, 0.065);
 }
 
+// the colour block swings over the lines; stop it with a tap. The nearer the fit, the more it is worth, and any tap prints it.
+function press() { if (G.state !== 'register' || G.regTime < .35) return; const d = G.regOffset.length(), x = innerWidth / 2, y = innerHeight * .42; if (d < .007) { ARC.add(100, x, y, 'Perfect print!'); ARC.big('Perfect!'); } else if (d < .018) ARC.add(50, x, y, 'Clean!'); else ARC.add(15, x, y, 'Smudged!'); lockRegister(); }
 function lockRegister() {
   if (G.state !== 'register') return;
   const idx = G.activeIdx;
@@ -860,7 +865,7 @@ function lockRegister() {
   showCue(`In register! Printing ${BLOCK_INFO[idx].name} across the triptych…`, 2.6);
 }
 
-function finishPrinting() {
+function finishPrinting() { if (G.printedCount >= 5) { for (const f of flames) f.el.remove(); flames = []; }
   const idx = G.activeIdx;
   sharedUniforms.uSweep.value[idx] = 1.38;
   G.activeIdx = -1;
@@ -884,6 +889,16 @@ function finishPrinting() {
   }
 }
 
+/* ================= Hitodama: the blue ghost-fires of the prints. They drift at her; a tap or a sweep of the finger puts them out ================= */
+let flames = [], fireT = 2.5, swat = 0;
+const herAt = () => { const v = new THREE.Vector3(); playerVis.sprite.getWorldPosition(v); v.project(camera); return [(v.x * .5 + .5) * innerWidth, (-v.y * .5 + .5) * innerHeight]; };
+function fires(dt) { ARC.tick(dt); const her = herAt();
+  if ((fireT -= dt) <= 0) { const n = 1 + (G.printedCount > 1) + (G.printedCount > 3); fireT = Math.max(.9, 2.3 - G.printedCount * .28); for (let i = 0; i < n && flames.length < 9; i++) { const el = document.createElement('div'); el.style.cssText = 'position:fixed;left:0;top:0;z-index:8;width:0;height:0;pointer-events:none'; el.innerHTML = '<svg width="104" height="130" viewBox="-40 -64 80 100" style="position:absolute;left:-52px;top:-80px;filter:drop-shadow(0 0 12px #6fc8ff)"><path d="M0 -60 C10 -36 30 -20 27 6 C24 28 -24 28 -27 6 C-29 -10 -10 -18 -14 -36 C-4 -30 0 -44 0 -60Z" fill="#3f8fc4" stroke="#12263a" stroke-width="4" stroke-linejoin="round"/><path d="M1 -28 C6 -14 17 -6 15 8 C12 20 -13 20 -15 8 C-16 -2 -3 -12 1 -28Z" fill="#dff6ff"/><circle cx="-6" cy="6" r="3.4" fill="#12263a"/><circle cx="7" cy="6" r="3.4" fill="#12263a"/><path d="M-5 14 Q1 19 7 14" fill="none" stroke="#12263a" stroke-width="2.6"/></svg>'; document.body.append(el); const L = Math.random() < .5; flames.push({ el, x: L ? -50 : innerWidth + 50, y: innerHeight * (.12 + Math.random() * .5), v: 105 + G.printedCount * 22 + Math.random() * 50, ph: Math.random() * 6, t: 0 }); } }
+  for (const f of flames) { f.t += dt; const dx = her[0] - f.x, dy = her[1] - f.y, d = Math.hypot(dx, dy) || 1; f.x += (dx / d * f.v + Math.cos(f.t * 2.2 + f.ph) * 50) * dt; f.y += (dy / d * f.v + Math.sin(f.t * 3 + f.ph) * 70) * dt; f.el.style.transform = `translate(${f.x}px,${f.y}px) rotate(${Math.sin(f.t * 5) * 9}deg)`; if (d < 46) { f.dead = true; f.el.remove(); if (G.player.jumpY > .12) ARC.add(20, f.x, f.y, 'Leapt it!'); else ARC.hit(f.x, f.y - 40, 15, 'Brrr!'); } }
+  flames = flames.filter(f => !f.dead); }
+const swipe = (x, y) => { let hit = false; if (G.state === 'play') for (const f of flames) if (!f.dead && Math.hypot(f.x - x, f.y - y + 14) < 66) { f.dead = hit = true; swat++; ARC.add(10, f.x, f.y); f.el.animate([{ opacity: 1 }, { opacity: 0, filter: 'brightness(4)' }], 220).onfinish = () => f.el.remove(); } return hit; }; let sweep = null;
+addEventListener('pointerdown', e => { if (swipe(e.clientX, e.clientY)) { sweep = e.pointerId; e.stopPropagation(); e.preventDefault(); } }, true); addEventListener('pointermove', e => { if (e.pointerId === sweep) swipe(e.clientX, e.clientY); }, true); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (e.pointerId === sweep) sweep = null; }, true);
+
 /* ================= Start / Reset ================= */
 function beginRoom() {
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -897,7 +912,7 @@ function beginRoom() {
   }
   G.state = 'play';
   G.printed = [false, false, false, false, false];
-  G.printedCount = 0;
+  G.printedCount = 0; swat = 0; ARC.start(); for (const f of flames) f.el.remove(); flames = [];
   G.activeIdx = -1;
   G.targetDepth = 0.24;
   G.finaleT = 0;
@@ -984,8 +999,8 @@ function step(now) {
     const ilen = Math.hypot(ix, iy);
     if (ilen > 1) { ix /= ilen; iy /= ilen; }
 
-    const walkSpeedU = 0.088;  /* ~10s to cross the entire triptych briskly, ~2-3 min with 5 registrations & exploring */
-    const walkSpeedV = 0.095;
+    const walkSpeedU = 0.135;  /* ~10s to cross the entire triptych briskly, ~2-3 min with 5 registrations & exploring */
+    const walkSpeedV = 0.13;
     G.player.u = clamp(G.player.u + ix * walkSpeedU * dt, 0.045, 0.945);
     G.player.v = clamp(G.player.v + iy * walkSpeedV * dt, 0.775, 0.925);
     G.player.moving = Math.abs(ix) > 0.08 || Math.abs(iy) > 0.08;
@@ -1012,6 +1027,7 @@ function step(now) {
     playerVis.uniforms.uFlip.value = G.player.facing;
     playerVis.uniforms.uPlayerU.value = G.player.u;
 
+    fires(dt);
     /* Check pickup collisions with the 5 carved cherrywood blocks */
     for (const p of pickups) {
       if (p.taken) continue;
@@ -1047,16 +1063,15 @@ function step(now) {
 
     /* Gentle magnetic feel once very close, then snap cleanly into register! */
     const dist = G.regOffset.length();
-    if (dist < 0.022 || G.regTime > 7) {      /* a generous pull: near enough is good enough, and after seven seconds it settles by itself */
+    { const c = Math.cos(G.regTime * (2.1 + G.printedCount * .35)); G.regOffset.set(G.swing[0] * c, G.swing[1] * c); }
+    if (false) {      /* a generous pull: near enough is good enough, and after seven seconds it settles by itself */
       G.regOffset.multiplyScalar(Math.max(0, 1 - dt * 4.5));
     }
     sharedUniforms.uRegOffset.value.copy(G.regOffset);
     drawKentoDiagram();
 
-    if (G.regTime > 2.5) $('kentoSnap').classList.add('show');
-    if (G.regOffset.length() < 0.008) {
-      lockRegister();
-    }
+    if (G.regTime > .6) $('kentoSnap').classList.add('show');
+    if (G.regTime > 14) press();
   }
 
   /* --- BAREN PRINTING SWEEP STATE --- */
@@ -1094,7 +1109,7 @@ function step(now) {
       G.state = 'end';
       $('plate').classList.remove('show');
       $('melt').classList.remove('show');
-      $('end').classList.remove('hidden');
+      ARC.finish($('end').querySelector('.card') || $('end'), [['Ghost-fires swatted', swat, String(swat)]]); $('end').classList.remove('hidden');
     }
   }
 

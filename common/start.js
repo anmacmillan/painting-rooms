@@ -19,3 +19,11 @@
   let oc = null; Object.defineProperty(b, 'onclick', { configurable: true, get: () => oc, set: f => { if (oc) b.removeEventListener('click', oc); oc = f; if (f) { add('click', f); setTimeout(go, 0); } } });
   addEventListener('error', e => { if (e.target && e.target.tagName === 'SCRIPT') fail(); }, true);
 })();
+
+// The gold prompt at the foot of the street rooms: a tap on it sets her running that way by herself, as if the thumb were held up. Steer, or tap it again, and she is the player's own.
+{ let on = false, d = null; const key = k => dispatchEvent(new KeyboardEvent(k, { code: 'ArrowUp', key: 'ArrowUp', bubbles: true })), set = v => { if (v === on) return; on = v; key(v ? 'keydown' : 'keyup'); document.getElementById('goal')?.classList.toggle('going', v); };
+  const s = document.createElement('style'); s.textContent = '#goal{pointer-events:auto!important;cursor:pointer;touch-action:none}#goal.going{box-shadow:0 0 0 4px rgba(255,214,110,.6)!important}'; document.head.append(s);
+  addEventListener('pointerdown', e => { d = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), goal: !!e.target.closest?.('#goal') }; }, true);
+  addEventListener('pointermove', e => { if (on && d && e.pointerId === d.id && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 18) set(false); }, true);
+  addEventListener('pointerup', e => { if (d && d.goal && e.pointerId === d.id && performance.now() - d.t < 450 && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 18) set(!on); d = null; }, true);
+  addEventListener('blur', () => set(false)); }

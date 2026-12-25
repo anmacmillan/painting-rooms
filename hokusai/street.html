@@ -228,7 +228,7 @@
 <body>
 <canvas id="cv"></canvas>
 <div id="dragTrack"><i></i></div>
-<div id="hint">Steer. The sea will carry you.</div>
+<div id="hint">Drag to steer. Tap to leap!</div>
 
 <button id="bMute" aria-label="Sound"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M3 7.5h3.2L11 3.5v13l-4.8-4H3z"/><path id="waves" d="M13.5 6.5c1.6 1.9 1.6 5.1 0 7M15.8 4.3c2.9 3.2 2.9 8.2 0 11.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
 
@@ -265,6 +265,8 @@
 <script src="../common/sound.js"></script>
 <script type="module">
 import * as THREE from 'three';
+import { arcade } from '../common/arcade.js';
+const ARC = arcade({ goal: 'Catch the spray! Tap on a wave to leap', titles: ['The Great Wave off Kanagawa'] }); let leapAt = -9, leaps = 0; const scr = (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x * .5 + .5) * innerWidth, (-v.y * .5 + .5) * innerHeight]; };
 import {
   RIDE_LENGTH,
   rideProgress,
@@ -561,12 +563,13 @@ loadAllAssets().catch(e => {
 
 /* ================= Controls: Steer Left & Right Only (Keys or One-Thumb Drag) ================= */
 const keys = new Set();
-let dragSteer = 0, dragId = null, dragOx = 0;
+let dragSteer = 0, dragId = null, dragOx = 0, tapT = 0, tapX = 0;
+const leap = () => { if (state === 'ride') leapAt = rideTime; };
 
 window.addEventListener('keydown', e => {
   const k = e.code;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(k)) e.preventDefault();
-  keys.add(k);
+  keys.add(k); if (k === 'Space' && !e.repeat) leap();
   if (state === 'title' && (k === 'Enter' || k === 'Space') && ready) startPlay();
 });
 window.addEventListener('keyup', e => keys.delete(e.code));
@@ -579,6 +582,7 @@ cv.addEventListener('pointerdown', e => {
   if (state !== 'ride' && state !== 'approach') return;
   if (dragId !== null) return;
   SEA.unlock();
+  tapT = performance.now(); tapX = e.clientX;
   dragId = e.pointerId;
   dragOx = e.clientX;
   dragSteer = 0;
@@ -600,6 +604,7 @@ cv.addEventListener('pointermove', e => {
 });
 const endDrag = e => {
   if (e.pointerId !== dragId) return;
+  if (e.type === 'pointerup' && performance.now() - tapT < 260 && Math.abs(e.clientX - tapX) < 16) leap();
   dragId = null;
   dragSteer = 0;
   dragTrack.style.display = 'none';
@@ -722,7 +727,7 @@ function updateSprayAndChimes(dt) {
     if (cd.rung) {
       if (cd.popT < 1) {
         cd.popT = Math.min(1, cd.popT + dt * 3.4);
-        const sc = 0.76 * (1 + cd.popT * 1.1);
+        const sc = 0.76 * (1 + cd.popT * 2.4);
         cd.sp.scale.set(sc, sc, 1);
         cd.sp.position.y += dt * 1.9;
         cd.mat.opacity = (1 - cd.popT) * 0.9;
@@ -740,7 +745,7 @@ function updateSprayAndChimes(dt) {
     const h = seaHeight(cd.x, cd.z, simTime);
     const bob = Math.sin(simTime * 3.2 + cd.noteIdx * 0.9) * 0.14;
     cd.sp.position.set(cd.x, h + 0.68 + bob, cd.z);
-    const pulse = 0.72 + 0.10 * Math.sin(simTime * 4.0 + cd.noteIdx);
+    const pulse = 1.15 + 0.16 * Math.sin(simTime * 4.0 + cd.noteIdx);
     cd.sp.scale.set(pulse, pulse, 1);
     cd.mat.opacity = 0.94 * shared.uBayFade.value;
 
@@ -749,7 +754,7 @@ function updateSprayAndChimes(dt) {
     if (Math.hypot(boat.x - cd.x, boat.z - cd.z) < 2.9) {
       cd.rung = true;
       cd.popT = 0;
-      boat.chimesRung++;
+      boat.chimesRung++; { const q = scr(cd.x, h + 1.2, cd.z); ARC.add(10, q[0], q[1]); }
       boat.chimeBoost = Math.min(1.0, boat.chimeBoost + 0.55);
       SEA.sprayRing(cd.noteIdx);
       for (let k = 0; k < 6; k++) {
@@ -809,7 +814,7 @@ function startPlay() {
   SEA.unlock();
   if (SND && SND.start) { try { SND.start(); } catch (_) {} }
   resetWorld();
-  state = 'ride';
+  state = 'ride'; leapAt = -9; leaps = 0; ARC.start();
   $('title').classList.add('hidden');
   $('hint').classList.add('show');
   SEA.chime(440);
@@ -866,6 +871,7 @@ function updateRide(dt, steer) {
       );
     }
   }
+  if (rideTime - leapAt < .25 && boat.airLift < .06) { leapAt = -9; leaps++; const great = h > amp * .1; boat.airVy = great ? 4.6 : 3.1; boat.airLift = .02; boat.surfBoost = 1; SEA.crestWhoosh(); const q = scr(boat.x, h + 1.6, boat.z); if (great) ARC.add(25, q[0], q[1], 'Great leap!'); for (let k = 0; k < 10; k++) spawnSpray(boat.x + (Math.random() - .5) * 2, h + .4, boat.z - .8, (Math.random() - .5) * 4, 2 + Math.random() * 2, boat.vz * .4, .3, .8); }
   boat.prevSlopeDz = sl.dz;
 
   /* Float arc physics (gentle weightless hang at crest, smooth landing onto downhill slope) */
@@ -880,7 +886,7 @@ function updateRide(dt, steer) {
   const drafting = updateSistersAndWakes(dt);
   if (drafting) {
     boat.draftBoost = Math.min(1.0, boat.draftBoost + dt * 1.9);
-    boat.draftTime += dt;
+    boat.draftTime += dt; if (boat.draftTime > .8) { boat.draftTime = 0; const q = scr(boat.x, h + 1.4, boat.z); ARC.add(10, q[0], q[1], 'In her wake!'); }
   } else {
     boat.draftBoost = Math.max(0, boat.draftBoost - dt * 1.1);
   }
@@ -888,8 +894,8 @@ function updateRide(dt, steer) {
 
   /* Sea carries the boat forward continuously — never stops, surges on downhill carves & wakes */
   const climbDrag = Math.max(0, -downFace) * 0.45;
-  const targetSpd = 4.45 + boat.surfBoost * 1.45 + boat.draftBoost * 1.35 + boat.chimeBoost * 0.85 - climbDrag;
-  boat.speed = mix(boat.speed, clamp(targetSpd, 3.6, 7.2), Math.min(1, dt * 3.0));
+  const targetSpd = 6.2 + boat.surfBoost * 1.45 + boat.draftBoost * 1.35 + boat.chimeBoost * 0.85 - climbDrag;
+  boat.speed = mix(boat.speed, clamp(targetSpd, 4.8, 9.6), Math.min(1, dt * 3.0));
 
   /* Lateral carving glides effortlessly left/right while forward progress never stalls */
   boat.vx = mix(boat.vx, steer * (4.4 + boat.surfBoost * 1.6), Math.min(1, dt * 6.0));
@@ -942,7 +948,7 @@ function updateRide(dt, steer) {
   const waveDist = mix(51.0, 39.0, sstep(0.15, 0.98, p));
   greatWaveHorizon.position.set(boat.x * 0.12, 8.4 - (1 - shared.uWaveGrow.value) * 0.6, boat.z - waveDist);
 
-  updateSprayAndChimes(dt);
+  updateSprayAndChimes(dt); ARC.tick(dt);
 
   /* Natural low-eye chase camera: sinks low in troughs (waves hide Fuji), lifts on crests (Fuji returns!) */
   const troughNorm = clamp(-h / Math.max(0.45, amp * 1.05), 0, 1);
@@ -1071,7 +1077,7 @@ function updateFinale(dt) {
     state = 'end';
     $('plate').classList.remove('show');
     $('melt').classList.remove('show');
-    $('end').classList.remove('hidden');
+    ARC.finish($('end').querySelector('.card') || $('end'), [['Spray caught', boat.chimesRung, String(boat.chimesRung)], ['Leaps', leaps, String(leaps)]]); $('end').classList.remove('hidden');
   }
   SEA.updateSurf(0.18 * (1 - flatT), 0, false);
 }
