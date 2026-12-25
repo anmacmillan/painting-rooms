@@ -69,7 +69,7 @@
 <div id="err">This world needs WebGL, which this browser could not start.</div>
 
 <script src="../common/sound.js"></script><script src="../common/lead.js"></script>
-<script>window.RUNS = 'tap';</script>
+<script>window.RUNS = true;</script>
 <script type="module">
 import * as THREE from 'three';
 import { makeFigures } from '../common/figure.js';
@@ -338,7 +338,7 @@ const other = w => (w === 'dolly' ? 'polly' : 'dolly');
    beforehand. So: lighting the lanterns is the getting ready. The picture is painted only while the dusk clock is in its mauve band (M0 to M1 of DUSK), every lantern is lit, and both girls stand still
    in their places; POSE_S seconds of that finish it. If the band passes first, the light has gone for today: the clock goes back to late afternoon (the lanterns stay lit, the canvas keeps what it has)
    and there is another evening. Nothing here is sent over the link: each device works it out from the lanterns, the dusk clock and where the two girls are, and the host alone ends the level. */
-const M0 = 0.5, M1 = 0.72, POSE_S = 4, RINGS = {}; let paint = 0, evening = 1, poseNag = 0, wasMauve = false, wasAll = false, prevDusk = 0, paintedThisEve = false;
+const M0 = 0.5, M1 = 0.72, POSE_S = 4, RINGS = {}; let posed = false, paint = 0, evening = 1, poseNag = 0, wasMauve = false, wasAll = false, prevDusk = 0, paintedThisEve = false;
 const mauveNow = () => duskT >= M0 * DUSK && duskT < M1 * DUSK;
 for (const w of ['dolly', 'polly']) { const m = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.72, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffe2a8', transparent: true, opacity: 0, depthWrite: false, depthTest: false, fog: false })); m.position.set(SPOT[w].x, ground(SPOT[w].x, SPOT[w].z) + 0.08, SPOT[w].z); m.renderOrder = 7; scene.add(m); RINGS[w] = m; }
 const LD = LEAD(), leadAt = new THREE.Vector3(); const me = { x: 0, z: 0, y: 0, vy: 0, yaw: 0, air: false, ph: 0, speed: 0, lean: 0 }, keys = new Set(), stick = { id: null, x0: 0, y0: 0, dx: 0, dy: 0 }, held = { jump: false };
@@ -373,7 +373,7 @@ function reset() {
 function begin() {
   SND.start({ chords: [[38, 57, 62, 66, 69], [43, 55, 59, 62, 67], [45, 57, 61, 64, 69], [47, 54, 59, 62, 66]], scale: [62, 64, 66, 69, 71, 74, 76, 78, 81, 83, 86] }); SND.setMuted(muted); reset(); SC.start(); state = 'play';
   $('title').classList.add('hidden'); $('end').classList.add('hidden'); $('lan').classList.remove('hidden'); clearTimeout(waitTimer);
-  note(matchMedia('(pointer: coarse)').matches ? 'push up to run · tap to leap for the high ones, hold to float' : 'arrow keys to run and turn · space to leap, hold to float', 9);
+  note(matchMedia('(pointer: coarse)').matches ? 'drag to steer · tap to leap for the high ones, hold to float' : 'arrow keys to run and turn · space to leap, hold to float', 9);
   setTimeout(() => { if (state === 'play') say(painter, 'Everything ready before the light comes! Quick, the lanterns!', 4.5); }, 1400);
 }
 function startEnd(why) { if (state !== 'play' && state !== 'portrait') return; if (state === 'portrait') { $('melt').classList.remove('show', 'quick'); document.body.classList.remove('melting', 'quick'); $('plate').classList.remove('show'); $('melt').src = 'images/carnation.jpg'; }
@@ -470,7 +470,7 @@ function update(dt) {
       duskT += dt;
       if (false && duskT > nextGust && gusts < 0 && DUSK - duskT > 20) { nextGust = duskT + rnd(16, 24); const pool = LAN.filter(L => L.lit && time - L.litAt > 8 && Math.hypot(L.x - me.x, L.z - me.z) > 3); if (pool.length && TOTAL - litCount() > 1) { const L = pool[Math.floor(rnd(0, pool.length))]; gusts++; blowOut(L.id); if (link && linked) link.send({ type: 'out', id: L.id }); } else gust = 1; }
       const all = litCount() === TOTAL; if (all && !allLitAt) allLitAt = time; if (!all) allLitAt = 0;
-      if (all && duskT < M0 * DUSK) duskT += dt * 6;                                                 /* all is ready beforehand: the afternoon runs on quickly to the light he is waiting for */
+      if (all && duskT < M0 * DUSK) duskT += dt * 20;                                                 /* all is ready beforehand: the afternoon runs on quickly to the light he is waiting for */
       if (duskT >= M1 * DUSK) { duskT = 0.3 * DUSK; nextGust = duskT + rnd(16, 24); }                 /* the light has gone for today: another evening (a guest's clock follows the host's as before) */
       if (paint >= 1) { if (link && linked) link.send({ type: 'end', why: 'lit' }); startEnd('lit'); }
     } else if (playing) duskT += dt;                                                              // a guest's clock runs on between the host's corrections
@@ -480,11 +480,11 @@ function update(dt) {
       if (duskT < prevDusk - 0.1 * DUSK) { evening++; paintedThisEve = false; wasMauve = false; note('The light has gone for today. He could paint for only a few minutes each evening.', 6); say(painter, 'Gone! Tomorrow evening, then. Have everything ready.', 4.5); SND.whoosh(0.08); } prevDusk = duskT;
       if (allL && !wasAll && !m) say(painter, 'All ready. Now we wait for the light.', 3.5); wasAll = allL;
       if (m && !wasMauve) { say(painter, allL ? 'Now! The light is right. To your places, and keep still!' : 'The light is right and we are not ready! The lanterns, quick!', 4.5); SND.bell(8, 0.07); poseNag = time + 7; } wasMauve = m;
-      if (allL && inMe) { const k = Math.min(1, dt * 4); me.x += (sp.x - me.x) * k; me.z += (sp.z - me.z) * k; me.speed *= 1 - k; if (!linked) { sis.x += (so.x - sis.x) * k; sis.z += (so.z - sis.z) * k; } }      /* near enough: the ring draws them both into their places */
+      posed = allL && inMe; if (allL && inMe) { const k = Math.min(1, dt * 4); me.x += (sp.x - me.x) * k; me.z += (sp.z - me.z) * k; me.speed *= 1 - k; if (!linked) { sis.x += (so.x - sis.x) * k; sis.z += (so.z - sis.z) * k; } }      /* near enough: the ring draws them both into their places */
       if (m && allL && inMe && inSis) { paint = Math.min(1, paint + dt / POSE_S); if (!paintedThisEve) { paintedThisEve = true; SC.keep('mauve', { title: 'Evenings of mauve light: a few minutes of painting in each', emoji: '🏮' }); } }
       else if (m && allL && time > poseNag) { poseNag = time + 6; say(painter, inMe ? 'Where is your sister? To her place, quick!' : 'To your place among the lilies! It will not last.', 3.5); }
       for (const w of ['dolly', 'polly']) RINGS[w].material.opacity = allL ? (w === who ? 0.6 + 0.35 * Math.sin(time * 4) : 0.3) * (m ? 1 : 0.5) : 0;
-      const n = litCount(), pc = Math.round(paint * 100); let g = !allL ? (m ? `Quick, the light is right! Lanterns: <b>${n} of ${TOTAL}</b>` : `Run past the lanterns to light them · <b>${n} of ${TOTAL}</b>`) : !m ? 'Now run to the bright ring' : `Stand still while he paints! <b>${pc}%</b>`; if (evening > 1) g += ` · evening ${evening}`;
+      const n = litCount(), pc = Math.round(paint * 100); let g = !allL ? (m ? `Quick, the light is right! Lanterns: <b>${n} of ${TOTAL}</b>` : `Run past the lanterns to light them · <b>${n} of ${TOTAL}</b>`) : !m ? (inMe ? 'Stand still… here comes the light!' : 'Now run to the bright ring') : `Stand still while he paints! <b>${pc}%</b>`; if (evening > 1) g += ` · evening ${evening}`;
       const e = $('goal'); e.style.display = 'block'; if (e.dataset.g !== g) { e.dataset.g = g; e.innerHTML = '➜ ' + g; }
     } else { RINGS.dolly.material.opacity = RINGS.polly.material.opacity = 0; $('goal').style.display = 'none'; }
 
@@ -520,6 +520,9 @@ function update(dt) {
     } else if (state === 'portrait') {
       const k = Math.min(1, dt * 1.8); camera.position.x += (MOTHER.x - 0.75 - camera.position.x) * k; camera.position.z += (MOTHER.z + 2.9 - camera.position.z) * k; camera.position.y += (1.52 - camera.position.y) * k;
       camT.lerp(new V3(MOTHER.x - 0.05, 1.3, MOTHER.z), k); camera.lookAt(camT); camera.fov += (27 - camera.fov) * k; camera.updateProjectionMatrix();
+    } else if (state === 'play' && posed) {      /* in her place: we go and stand where he stood, and the garden falls into his picture */
+      const k = Math.min(1, dt * 2.2); camera.position.x += (0.25 - camera.position.x) * k; camera.position.z += (8.1 - camera.position.z) * k; camera.position.y += (ground(0.25, 8.1) + 2.0 - camera.position.y) * k;
+      camT.lerp(new V3(0.25, 0.95, 2.3), k); camera.lookAt(camT); camera.fov += (30 - camera.fov) * k; camera.updateProjectionMatrix();
     } else {
       const alt = Math.max(0, me.y - ground(me.x, me.z)), dist = 3.7 + Math.abs(me.speed) * 0.1 + alt * 0.5, cx = clamp(me.x - fx * dist, X0 + 0.6, X1 - 0.6), cz = clamp(me.z - fz * dist, Z0 + 0.6, Z1 - 0.6);
       const cy = me.y + 2.05 + alt * 0.25, k = Math.min(1, dt * 5.5);
