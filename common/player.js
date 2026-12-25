@@ -2,23 +2,24 @@
 // One record per player name. Names and scores only: this site and that database are public.
 import { DB, getName, setName } from './board.js';
 
-const KEYS = ['paintingRooms.v1', 'paintingRooms.book', 'paintingRooms.at'], NAMES = 'paintingRooms.names', DIRTY = 'paintingRooms.dirty';
+const KEYS = ['paintingRooms.v1', 'paintingRooms.book', 'paintingRooms.at', 'paintingRooms.medals', 'paintingRooms.quiz'], NAMES = 'paintingRooms.names', DIRTY = 'paintingRooms.dirty';
 const slug = n => String(n).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16) || 'player';
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const set = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* private window */ } };
 const J = (s, d) => { try { const v = JSON.parse(s); return v == null ? d : v; } catch (e) { return d; } };
 const timed = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('slow')), ms))]);
 
-const local = () => ({ v1: J(get(KEYS[0]), {}), book: J(get(KEYS[1]), {}), at: +(get(KEYS[2]) || 0) });
-const apply = s => { set(KEYS[0], JSON.stringify(s.v1 || {})); set(KEYS[1], JSON.stringify(s.book || {})); set(KEYS[2], String(s.at || 0)); };
+const local = () => ({ v1: J(get(KEYS[0]), {}), book: J(get(KEYS[1]), {}), at: +(get(KEYS[2]) || 0), md: J(get(KEYS[3]), {}), qz: J(get(KEYS[4]), {}) });
+const apply = s => { set(KEYS[0], JSON.stringify(s.v1 || {})); set(KEYS[1], JSON.stringify(s.book || {})); set(KEYS[2], String(s.at || 0)); set(KEYS[3], JSON.stringify(s.md || {})); set(KEYS[4], JSON.stringify(s.qz || {})); };
 const max = (a, b) => Math.max(a || 0, b || 0);
 function merge(a, b) {      /* the better of each: nothing she has done on either device is lost */
   const v1 = { ...b.v1 };
   for (const k in a.v1) { const x = a.v1[k], y = b.v1[k]; v1[k] = !y ? x : { best: max(x.best, y.best), time: Math.min(x.time || 1e9, y.time || 1e9), paintings: max(x.paintings, y.paintings), of: x.of || y.of, found: [...new Set([...(x.found || []), ...(y.found || [])])], coins: max(x.coins, y.coins), runs: max(x.runs, y.runs), done: max(x.done, y.done) }; }
   const book = {}; for (const k of new Set([...Object.keys(a.book || {}), ...Object.keys(b.book || {})])) book[k] = { ...((b.book || {})[k] || {}), ...((a.book || {})[k] || {}) };
-  return { v1, book, at: a.at || b.at || 0 };
+  const md = JSON.parse(JSON.stringify(b.md || {})); for (const k in a.md || {}) for (const n in a.md[k]) { const x = a.md[k][n], y = (md[k] || (md[k] = {}))[n]; md[k][n] = !y ? x : { v: x.less ? Math.min(x.v, y.v) : Math.max(x.v, y.v), less: x.less }; }
+  return { v1, book, at: a.at || b.at || 0, md, qz: { ...(b.qz || {}), ...(a.qz || {}) } };
 }
-const same = (a, b) => JSON.stringify([a.v1, a.book]) === JSON.stringify([b.v1, b.book]);
+const canon = v => v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().map(k => [k, canon(v[k])]) : Array.isArray(v) ? [...v].sort() : v, part = s => JSON.stringify(canon({ a: s.v1 || {}, b: s.book || {}, c: s.md || {}, d: s.qz || {} })), same = (a, b) => part(a) === part(b);
 
 // names this device has seen, and names in the family database
 const localNames = () => J(get(NAMES), []);
@@ -29,31 +30,27 @@ export async function names() {
   return [...seen.values()];
 }
 
-// send her progress to the database (and keep a copy under her name on this device)
-export async function push() {
-  const n = getName(); if (!n) return false; const s = local(); set('paintingRooms.save.' + slug(n), JSON.stringify(s));
+// Two devices may both have been played with no network, so nothing is ever sent before what the database holds has been read and folded in.
+const read = async n => { const r = await timed(fetch(`${DB}/saves/${slug(n)}.json`, { cache: 'no-store' }).then(x => { if (!x.ok) throw new Error('refused'); return x.json(); }), 5000); return r && typeof r.d === 'string' ? J(r.d, {}) : null; };
+let last = '', chain = Promise.resolve();
+async function exchange() {      /* true: this device learned something; false: nothing new; null: no network, kept here and sent later */
+  const n = getName(); if (!n) return null; set('paintingRooms.save.' + slug(n), JSON.stringify(local())); set(DIRTY, '1');
   try {
-    const body = JSON.stringify({ n, t: Date.now(), d: JSON.stringify(s) });      /* one string: sketchbook keys may hold characters the database refuses as keys */
-    const r = await timed(fetch(`${DB}/saves/${slug(n)}.json`, { method: 'PUT', body, keepalive: body.length < 60000 }), 6000); if (!r.ok) throw new Error('refused');
-    fetch(`${DB}/names/${slug(n)}.json`, { method: 'PUT', body: JSON.stringify(n) }).catch(() => {});
-    set(DIRTY, null); return true;
-  } catch (e) { set(DIRTY, '1'); return false; }
+    const far = await read(n); if (getName() !== n) return null; const mine = local(), both = far ? merge(mine, far) : mine, learned = !same(mine, both); if (learned) { apply(both); set('paintingRooms.save.' + slug(n), JSON.stringify(both)); }
+    if (!far || !same(far, both)) { const r = await timed(fetch(`${DB}/saves/${slug(n)}.json`, { method: 'PUT', body: JSON.stringify({ n, t: Date.now(), d: JSON.stringify(both) }) }), 6000); if (!r.ok) throw new Error('refused'); fetch(`${DB}/names/${slug(n)}.json`, { method: 'PUT', body: JSON.stringify(n) }).catch(() => {}); }
+    if (getName() === n && same(local(), both)) set(DIRTY, null); last = part(both); return learned;
+  } catch (e) { return null; }
 }
-// fetch her progress and fold it into what is on this device; true if this device learned something new
-export async function pull() {
-  const n = getName(); if (!n) return false;
-  try {
-    const r = await timed(fetch(`${DB}/saves/${slug(n)}.json`, { cache: 'no-store' }).then(x => x.json()), 5000); if (!r || typeof r.d !== 'string') return false;
-    const mine = local(), both = merge(mine, J(r.d, {})); if (same(mine, both)) return false; apply(both); return true;
-  } catch (e) { return false; }
-}
-export async function sync() { const changed = await pull(); const n = getName(); if (n && (changed || get(DIRTY) || !get('paintingRooms.save.' + slug(n)))) await push(); return changed; }
+const turn = () => (chain = chain.then(exchange, exchange));      /* one at a time */
+export async function push() { return (await turn()) !== null; }
+export async function pull() { return (await turn()) === true; }
+export const sync = pull;
 
 // change who is playing on this device: the last player's progress is put by under her name, and the new player's is taken out
 export function switchTo(name) {
   name = String(name).replace(/[^\p{L}\p{N}_-]/gu, '').slice(0, 16); if (!name) return getName();
   const was = getName(); if (was && slug(was) === slug(name)) { setName(name); remember(name); return name; }
-  if (was) { set('paintingRooms.save.' + slug(was), JSON.stringify(local())); const kept = J(get('paintingRooms.save.' + slug(name)), null); apply(kept || { v1: {}, book: {}, at: 0 }); }
+  if (was) { set('paintingRooms.save.' + slug(was), JSON.stringify(local())); const kept = J(get('paintingRooms.save.' + slug(name)), null); apply(kept || { v1: {}, book: {}, at: 0 }); set(DIRTY, '1'); }
   /* if nobody was named yet, what has been played on this device so far becomes hers */
   setName(name); remember(name); return name;
 }
@@ -77,9 +74,11 @@ export async function choose() {
   });
 }
 // ask, switch, and bring her progress in. Resolves to { name, changed } where changed means the page should be redrawn.
-export async function pick() { const was = getName(), n = await choose(); if (!n) return { name: was, changed: false }; const name = switchTo(n); const pulled = await pull(); push(); return { name, changed: pulled || slug(was || '') !== slug(name) }; }
+export async function pick() { const was = getName(), n = await choose(); if (!n) return { name: was, changed: false }; const name = switchTo(n); const pulled = await pull(); return { name, changed: pulled || slug(was || '') !== slug(name) }; }
 
+// The train's network comes and goes: try whenever it might have come back, and never wait for it.
 if (typeof window !== 'undefined') {
-  window.addEventListener('online', () => { if (get(DIRTY)) push(); });
-  window.addEventListener('pagehide', () => { if (getName()) push(); });
+  const again = () => { if (getName() && get(DIRTY) && navigator.onLine !== false) push(); };
+  window.addEventListener('online', again); document.addEventListener('visibilitychange', () => { if (!document.hidden) again(); }); setInterval(again, 60000); setTimeout(again, 2500);
+  window.addEventListener('pagehide', () => { const n = getName(); if (!n) return; const s = local(); set('paintingRooms.save.' + slug(n), JSON.stringify(s)); if (part(s) !== last) set(DIRTY, '1'); });      /* the next page sends it */
 }

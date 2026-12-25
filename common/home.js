@@ -10,3 +10,6 @@ setTimeout(() => {
     b.textContent = '…'; await Promise.race([push(), new Promise(r => setTimeout(r, 1800))]); location.href = new URL('../index.html', import.meta.url).href; });
   document.body.appendChild(b);
 }, 1500);
+
+// rooms with their own "again" button get the way on to the next picture and the map beside it
+import('./onward.js').then(({ row, quiz, hereKey }) => { const old = document.querySelector('button#again'); if (!old || document.querySelector('.onw')) return; const d = row(() => old.click()); d.querySelector('button').id = 'again2'; old.style.display = 'none'; old.after(quiz(hereKey), d); for (const a of old.parentElement.querySelectorAll('a')) if (!d.contains(a) && /back to the map/i.test(a.textContent)) a.style.display = 'none'; }).catch(() => { /* the old button stays */ });
