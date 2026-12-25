@@ -146,7 +146,7 @@ function begin() {
 function startPlay() {
   state = 'play'; $('skip').style.display = 'none'; $('plate').classList.remove('show'); bubble.classList.remove('show');
   const p = at(0.5); camera.position.set(me.x - p.dx * 5.2, me.y + 2.5, me.z - p.dz * 5.2);
-  const t = $('tip'); t.textContent = matchMedia('(pointer: coarse)').matches ? 'drag to run and turn · second finger to leap' : 'arrow keys to run and turn · space to leap';
+  const t = $('tip'); t.textContent = matchMedia('(pointer: coarse)').matches ? 'she runs by herself · drag to steer · tap to leap' : 'arrow keys to run and turn · space to leap';
   t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 6500);
 }
 function nextTarget() {

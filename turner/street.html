@@ -413,7 +413,7 @@ function reset() {
 function begin() {
   SND.start({ chords: [[38, 57, 62, 66, 69], [43, 55, 59, 62, 67], [45, 57, 61, 64, 69], [40, 55, 59, 64, 67]], scale: [62, 64, 66, 69, 71, 74, 76, 78, 81, 83, 86] }); SND.setMuted(muted); reset(); SC.start(); state = 'play'; V = 1.6;
   $('title').classList.add('hidden'); $('end').classList.add('hidden'); SND.hiss();
-  tip(matchMedia('(pointer: coarse)').matches ? 'The train is leaving! Drag to run beside it · a second finger to leap aboard' : 'The train is leaving! Arrow keys to run beside it · space to leap aboard', 10);
+  tip(matchMedia('(pointer: coarse)').matches ? 'The train is leaving! She runs by herself · tap to leap aboard' : 'The train is leaving! Arrow keys to run beside it · space to leap aboard', 10);
 }
 function aboard() { onTrain = true; me.from = -1; me.speed *= 0.25; SC.gain(30, 'Aboard!', 2); tip('Now run forward to the engine', 7); station.userData.left = true; }
 // On the footplate the picture is hers to make, and it is named for what it needs: RAIN, STEAM and SPEED (not for the train: research/FINDINGS.md, 'What the level teaches').

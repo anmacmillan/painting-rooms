@@ -370,7 +370,7 @@ function update(dt) {
     if (state === 'try') { tryT += dt; const k = Math.min(1, dt * 2.5); stand(meG, tryS.F, HOOK[tryS.key].back, tryS.look, k); me.x = meG.position.x; me.z = meG.position.z; me.y = meG.position.y; me.speed = 0; stand(painter, tryS.F, tryS.man, tryS.look, k); FIG.pose(painter, 0, 0);
       if (tryT > 0.9 && tryT < 1.0) say(painter, FLAT[(tryS.tried - 1) % FLAT.length], 4.4);
       if (tryT > 5.2) { state = 'play'; hung = null; me.yaw = Math.PI - meG.rotation.y; progS = nearest(me.x, me.z, tryS.s).s; nag = time + 9; tryS = null; } }
-    if (state === 'way') { wpT += dt * 1.4; const k = Math.min(1, dt * 2.5), q = wp.quick, t0 = q ? 1.4 : 1.8, t1 = q ? 2.4 : 3.0, t2 = q ? 5.8 : 7.0, t3 = q ? 6.8 : 8.0; if (RUN.tap() && wpT > t0 + 0.2 && wpT < t2) wpT = t2;      /* a tap puts the picture away */
+    if (state === 'way') { wpT += dt * 1.8; const k = Math.min(1, dt * 2.5), q = wp.quick, t0 = q ? 1.4 : 1.8, t1 = q ? 2.4 : 3.0, t2 = q ? 5.8 : 7.0, t3 = q ? 6.8 : 8.0; if (RUN.tap() && wpT > t0 + 0.2 && wpT < t2) wpT = t2;      /* a tap puts the picture away */
       stand(meG, wp.F, wp.boy, wp.look, k); me.x = meG.position.x; me.z = meG.position.z; me.y = LAND; stand(painter, wp.F, wp.man, wp.look, k); FIG.pose(painter, 0, 0);
       if (wp.say && wpT > 0.7 && wpT < 0.8) say(wp.who, wp.say, 3.6);
       if (wpT > t0 && wpT < t0 + 0.1) plate(wp.title, wp.line); if (wpT > t1 && wpT < t2) { $('melt').classList.add('show'); document.body.classList.add('melting'); }

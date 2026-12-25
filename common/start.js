@@ -1,7 +1,11 @@
 /* The start button tells the truth: while the level is still arriving it shows how far it has got and cannot be pressed; the moment the level listens for the tap, it lights up.
    Plain script, placed straight after the button, before any module. */
 (() => {
-  const b = document.getElementById('start') || document.getElementById('go'); if (!b || b.disabled) return;
+  const b = document.getElementById('start') || document.getElementById('go'); if (!b) return;
+  if (b.disabled) {      // this room lights its own button; a finger anywhere on the title still counts once it has
+    const box = b.closest('.screen, #title, #card') || b.parentElement; let at = null; const ok = e => !b.disabled && box.contains(e.target) && !e.target.closest('button, a, input, summary, details') && !box.classList.contains('hidden');
+    addEventListener('pointerdown', e => { at = ok(e) ? [e.clientX, e.clientY] : null; }, true); addEventListener('pointerup', e => { if (at && ok(e) && Math.hypot(e.clientX - at[0], e.clientY - at[1]) < 24) b.click(); at = null; }, true); return;
+  }
   const label = b.textContent, t0 = performance.now(), add = b.addEventListener.bind(b); let ready = false, need = 40, shown = 0;
   const key = location.pathname.split('/').filter(Boolean).slice(-2).find(p => !p.includes('.')) || '';
   const css = document.createElement('style'); css.textContent = `.srWait{position:relative;overflow:hidden;filter:saturate(.35) brightness(.8);cursor:progress!important;animation:none!important}.srWait::after{content:"";position:absolute;left:0;bottom:0;height:6px;width:var(--p,4%);background:#ffe08a;transition:width .4s}.srGo{animation:srGo .9s ease-in-out 3}@keyframes srGo{50%{transform:scale(1.09)}}`; css.textContent += '.screen.hidden,.screen.hidden *{pointer-events:none!important}';      /* an end card waiting unseen must never catch a tap meant for the button */ document.head.append(css);
