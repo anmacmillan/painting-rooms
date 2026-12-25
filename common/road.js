@@ -6,6 +6,7 @@ export const ROAD = [
   ['florence', 'florence/street.html', 'Florence', '1283', 'The New Life', 'Rossetti', 'florence/images/holiday.jpg'],
   ['bruegel', 'bruegel/', 'Antwerp', '1563', 'Mad Meg: into Hell', 'Bruegel', 'bruegel/thumb.jpg'],
   ['snow', 'snow/', 'Brussels', '1566', 'Snowball!', 'Bruegel', 'snow/thumb.jpg'],
+  ['blind', 'blind/', 'Pede', '1568', 'The Blind Leading the Blind', 'Bruegel', 'blind/thumb.jpg'],
   ['caravaggio', 'caravaggio/street.html', 'Rome', '1600', "The Painter's Light", 'Caravaggio', 'caravaggio/images/calling.jpg'],
   ['rubens', 'rubens/street.html', 'Antwerp', '1612', "The Painter's Errand", 'Rubens', 'rubens/images/descent.jpg'],
   ['delft', 'vermeer/street.html', 'Delft', '1658', 'A Walk in Delft', 'Vermeer', 'vermeer/images/little_street.jpg'],

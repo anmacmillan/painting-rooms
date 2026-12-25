@@ -2,6 +2,7 @@
 import { ROAD } from './road.js';
 const ROOT = new URL('../', import.meta.url), here = ROAD.findIndex(r => new URL(r.href, ROOT).pathname.replace(/index\.html$/, '') === location.pathname.replace(/index\.html$/, ''));
 export const hereKey = here < 0 ? '' : ROAD[here].key;
+try { if (hereKey) localStorage.setItem('paintingRooms.stop', hereKey); } catch (e) { /* private window */ }      // the map puts her here, or at the next picture once this one is done
 export const nextRoom = () => ROAD[(here + 1) % ROAD.length];
 // row(again): the three choices as an element. again: a function, or null where there is nothing to repeat.
 export function row(again, word = 'Again') {

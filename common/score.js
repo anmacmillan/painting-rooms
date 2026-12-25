@@ -208,7 +208,7 @@ export function makeScore(o) {
     const bar = document.createElement('div'); bar.id = 'scDone'; const explored = LEVELS.filter(l => (all[l.key] || {}).runs).length, road = document.createElement('div'); road.className = 'road';
     for (const l of LEVELS) { const t = document.createElement('a'); t.href = '../' + l.href; t.title = `${l.place}, ${l.year}`; t.style.backgroundImage = `url(../${l.img})`; t.className = ((all[l.key] || {}).runs ? 'done' : '') + (l.key === o.key ? ' me' : ''); road.appendChild(t); }
     const note = document.createElement('span'); note.textContent = explored < LEVELS.length ? `${explored} of ${LEVELS.length} ages explored · the grey ones are still to find` : 'Every age explored!'; road.appendChild(note); bar.appendChild(road);
-    import('./onward.js').then(o2 => { const q = o2.quiz(o.key); q.style.flex = '1 0 100%'; q.style.textAlign = 'center'; bar.prepend(q); });
+    import('./onward.js').then(o2 => { const q = o2.quiz(o.key); q.style.flex = '1 0 100%'; q.style.textAlign = 'center'; bar.prepend(q); const nx = bar.querySelector('a.next'), r = o2.nextRoom(); if (nx) { nx.href = '../' + r.href; nx.textContent = `Next: ${r.title} ▶`; } });
     const unseen = LEVELS.slice(lvl + 1).find(l => !(all[l.key] || {}).runs) || LEVELS.find(l => !(all[l.key] || {}).runs), go = next || unseen;
     if (go) { const n = document.createElement('a'); n.className = 'next'; n.href = '../' + go.href; n.textContent = `Next level: ${go.place}, ${go.year} ▶`; bar.appendChild(n); }
     const m = document.createElement('a'); m.href = '../index.html'; m.textContent = '🗺 Back to the map'; bar.appendChild(m); const bk = document.createElement('a'); bk.href = '../book.html'; bk.textContent = '📖 My sketchbook'; bar.appendChild(bk);
