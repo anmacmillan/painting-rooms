@@ -199,7 +199,7 @@ function step(dt) {
     if (me.mode === 'swing') {                         // a gentle push in the direction she is already going
       const s = Math.hypot(me.vx, me.vy); if (s > 60 && s < 1500) { me.vx += me.vx / s * 420 * dt; me.vy += me.vy / s * 420 * dt; }
     }
-    if (me.mode === 'air') for (let i = 0; i < MONKEYS.length; i++) if (!found[i] && basket >= need()) { const ax = MONKEYS[i].u * W - me.x, ay = MONKEYS[i].v * H - me.y + 30, d = Math.hypot(ax, ay); if (d < 480 && d > 1) { me.vx += ax / d * 1500 * dt; me.vy += ay / d * 1500 * dt; } }      // a friend close by reaches out a hand
+    if (me.mode === 'air') for (let i = 0; i < MONKEYS.length; i++) if (!found[i] && basket >= need()) { const ax = MONKEYS[i].u * W - me.x, ay = MONKEYS[i].v * H - me.y + 30, d = Math.hypot(ax, ay); if (d < 620 && d > 1) { me.vx += ax / d * 1500 * dt; me.vy += ay / d * 1500 * dt; } }      // a friend close by reaches out a hand
     me.vx *= 1 - 0.12 * dt; me.vy *= 1 - 0.12 * dt;
     const sp = Math.hypot(me.vx, me.vy); if (sp > 2000) { me.vx *= 2000 / sp; me.vy *= 2000 / sp; }
     me.x += me.vx * dt; me.y += me.vy * dt;
@@ -236,7 +236,7 @@ function update(dt) {
   if (state === 'play') {
     if (keys.has('Space') && me.mode !== 'swing' && !pointer && !update.spaceUsed) { update.spaceUsed = true; grab(me.x + me.face * 300, me.y - 400); }
     const n = 4; for (let i = 0; i < n; i++) step(dt / n);
-    MONKEYS.forEach((m, i) => { if (!found[i] && Math.hypot(me.x - m.u * W, me.y - 30 - m.v * H) < 205) { if (basket >= need()) { basket = 0; meet(i); } else if (time > askT) { askT = time + 3; if (ARC) { const q = scr(m.u * W, m.v * H - 150); ARC.pop((need() - basket) + ' more oranges, please!', Math.max(210, Math.min(innerWidth - 210, q[0])), Math.max(110, q[1]), 32, '#ffe9b0'); } } } });
+    MONKEYS.forEach((m, i) => { if (!found[i] && Math.hypot(me.x - m.u * W, me.y - 30 - m.v * H) < 270) { if (basket >= need()) { basket = 0; meet(i); } else if (time > askT) { askT = time + 3; if (ARC) { const q = scr(m.u * W, m.v * H - 150); ARC.pop((need() - basket) + ' more oranges, please!', Math.max(210, Math.min(innerWidth - 210, q[0])), Math.max(110, q[1]), 32, '#ffe9b0'); } } } });
     fruits(dt); if (ARC) ARC.tick(dt);
     FLOWERS.forEach((f, i) => {
       if (time > cool.flowers[i] && Math.hypot(me.x - f[0] * W, me.y - 30 - f[1] * H) < 120) {

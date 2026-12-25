@@ -43,7 +43,7 @@
 
 <script src="../common/start.js"></script>
 <script src="../common/sound.js"></script>
-<script src="../common/run.js"></script><script src="../common/pull.js"></script>
+<script src="../common/run.js"></script><script src="../common/pull.js"></script><script>window.MADE = ['painted', 'Wash two thousand years away!'];</script>
 <script>window.RUNS = true;</script>
 <script type="module">
 import * as THREE from 'three';
@@ -714,11 +714,11 @@ function update(dt) {
     if (next && state === 'play' && (next.end ? prog.s > LEN - 5 : POTS[stageI].have && prog.s > next.s - 6 && prog.s < next.s + 8)) { state = 'way'; wp = next; next.seen = true; wpT = 0; brush = 0; BR.stop(); MEADOW.forEach(m => { m.visible = false; }); me.speed = 0; $('melt').src = wp.img; bubble.classList.remove('show'); $('warn').classList.remove('show'); SND.whoosh(0.07); wp.slab.visible = true; for (const q of PASSES) if (q.state === 'ride' || q.state === 'on') { q.state = 'done'; squad.forEach(h => h.visible = false); team.forEach(h => h.visible = false); chariot.visible = false; } }
     for (const st of STAGES) { const act = st === wp, d = Math.abs(st.s - prog.s); if (!act && d > 110) { for (const a of st.actors) if (!a.me) a.H.visible = false; continue; }
       for (const a of st.actors) { if (a.me) continue; a.H.visible = true; const k = act ? sstep(0, 2.2, wpT) : 0, y = mix(hAt(a.idleAt[0], a.idleAt[1]), st.y0 + (a.lift || 0), k); a.H.position.set(mix(a.idleAt[0], a.slot[0], k), y, mix(a.idleAt[1], a.slot[1], k)); poseActor(a, act && k > 0.05 && k < 0.95); } }
-    if (state === 'way') { const st = wp, E = st.end ? 5.5 : 0; wpT += dt * 1.8; if (RUN.tap() && !st.end && wpT > 4.8 && wpT < 11.2) wpT = 11.2;      /* a tap puts the picture away */
+    if (state === 'way') { const st = wp, E = st.end ? 5.5 : 0; wpT += dt * 1.8 * MAKE(); if (RUN.tap() && !st.end && wpT > 4.8 && wpT < 11.2) wpT = 11.2;      /* a tap puts the picture away */
       const hold = window.__road.holdStage; if (hold) wpT = Math.min(wpT, E + (hold === 2 ? 6.3 : 4.3));
       if (!brush && wpT - E > 3.7) { brush = 1; BR.start(st.end ? 'The last picture! Paint it with your finger' : ['Paint the marble with your finger!', 'Brush the colours on!', 'Every carving was painted. Your turn!'][stageI % 3]); }
       if (brush === 1) { wpT = E + 3.75; if (BR.done) { brush = 2; if (BR.mine) SC.gain(80, 'You painted the marble!'); [5, 7, 9, 12].forEach((n, i) => SND.bell(n, .07, i * .09)); } }
-      if (brush === 2 && wpT - E > 4.62) { brush = 3; $('warn').textContent = 'Two thousand years wash the paint away…'; $('warn').classList.add('show'); warnT = time + 2.6; }
+      if (brush === 2 && wpT - E > 4.62) { brush = 3; $('warn').textContent = 'Here is the real carving…'; $('warn').classList.add('show'); warnT = time + 2.6; }
       const t = wpT - E;      // the last staging opens on the temple front and the gold inside it, and only then draws up its five figures
       if (st.end) { const a = st.actors[0], k = sstep(0, 2.2, t); Hme.position.set(mix(me.x, a.slot[0], k), mix(me.y, st.y0, k), mix(me.z, a.slot[1], k)); Hme.rotation.y = st.ry; let d = a.yaw - meG.rotation.y + (k < 1 ? 0 : 0); if (k > 0) { if (!st._r) { st._r = true; meG.rotation.y = a.yaw; } } if (k >= 1) { me.x = a.slot[0]; me.z = a.slot[1]; me.y = st.y0; } T(meG, 'head', 0, 0, -30); cloth.visible = t > 1.6; }
       st.k = sstep(1.55, 2.45, t); st.blueM.opacity = st.edgeM.opacity = st.k; st.slab.visible = t > 1.50;
