@@ -256,6 +256,26 @@ const rip = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, t: -99, s: 0 }));
 let ripI = 0, stepClock = 0, endT = 0, endFrom = null, twk = 0;
 const keys = new Set();
 const held = { float: false, squint: false };
+const NAMES = ['The black dog!', 'A monkey on a lead!', 'The horn player!', 'The lady fishing!', 'The sailing boat!'];
+const MIX = [['#f7d23c', '#3f74d8', 'Yellow + blue: green!'], ['#e8452f', '#3f74d8', 'Red + blue: violet!'], ['#e8452f', '#f7d23c', 'Red + yellow: orange!']];
+let joy = -9, flies = 0;
+// what she found comes up large for a moment, whole and clear, with how many are left
+function show(t, name, n) { const c = document.createElement('canvas'), d = document.createElement('div'); c.width = c.height = 320; crop(c, t, 0.085); d.style.cssText = 'position:fixed;left:50%;top:46%;z-index:8;pointer-events:none;text-align:center;font:800 34px Palatino,Georgia,serif;color:#ffe9b0;-webkit-text-stroke:6px #2c1606;paint-order:stroke fill'; c.style.cssText = 'display:block;margin:0 auto 8px;width:min(300px,42vh);height:min(300px,42vh);border-radius:50%;border:9px solid #fff6e0;box-shadow:0 12px 50px rgba(0,0,0,.6)'; d.append(c, n < 5 ? `${n} of 5 found` : 'All five found!'); document.body.append(d);
+  d.animate([{ transform: 'translate(-50%,-50%) scale(.2) rotate(-12deg)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1.08) rotate(2deg)', opacity: 1, offset: .16 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: .75 }, { transform: 'translate(-50%,-160%) scale(.2)', opacity: 0 }], { duration: 2100, easing: 'ease-out' }).onfinish = () => d.remove(); }
+let ARC = null, dots = [], got = 0, pair = 0;
+import('../common/arcade.js').then(m => { ARC = m.arcade({ goal: 'Drag to fly! Catch the loose dots', titles: ['A Sunday on La Grande Jatte'] }); });
+const scr = (x, y) => { const s = scale(), d = fxc.width / innerWidth; return [Math.max(90, Math.min(innerWidth - 90, ((x - cam.x) / s + fxc.width / 2) / d)), Math.max(90, ((y - cam.y) / s + fxc.height / 2) / d)]; };
+// a trail of loose dots leads to the next thing to find; others lie about the grass
+function strew() {
+  dots = dots.filter(d => !d.trail); const m = MIX[stage % 3];
+  if (stage < TARGETS.length) { const t = TARGETS[stage], dx = t.u * W - me.x, dy = t.v * H - me.y, L = Math.hypot(dx, dy) || 1, n = Math.max(7, Math.min(22, Math.round(L / (W * 0.02))));
+    for (let i = 1; i <= n; i++) { const f = i / (n + 0.5), w = Math.sin(f * Math.PI * 3) * L * 0.09; dots.push({ x: me.x + dx * f - dy / L * w, y: me.y + dy * f + dx / L * w, col: m[i % 2], off: 0, trail: true }); } }
+}
+function sow() { dots = []; for (let i = 0; i < 130; i++) dots.push({ x: Math.random() * W, y: H * (0.1 + 0.88 * Math.random()), col: ['#f7d23c', '#3f74d8', '#e8452f', '#ff9a3c', '#fff3c4'][i % 5], off: 0 }); for (let i = 0; i < 14; i++) dots.push({ x: Math.random() * W, y: H * (0.2 + 0.75 * Math.random()), col: ['#ff9a3c', '#fff3c4', '#9ad0ff'][i % 3], off: 0, fly: Math.random() * 6 + .1 }); strew(); }
+function catchDots() {
+  const reach = 78 * scale() * fxc.width / innerWidth, my = me.y - reach * 0.25;
+  for (const d of dots) { if (time < d.off) continue; if (d.fly) { const near = Math.hypot(d.x - me.x, d.y - my) < reach * 3.2 ? 1 : .35; d.fly += (Math.random() - .5) * .5; d.x = Math.max(20, Math.min(W - 20, d.x + Math.cos(d.fly) * cam.view * .16 * near / 60)); d.y = Math.max(H * .1, Math.min(H - 20, d.y + Math.sin(d.fly) * cam.view * .16 * near / 60)); } const e = Math.hypot(d.x - me.x, d.y - my); if (e < reach) { d.off = time + (d.trail ? 1e9 : 7); got++; const q = scr(d.x, d.y - reach * 0.4); let w = ''; if (d.fly) { flies++; if (ARC) ARC.add(50, q[0], q[1] - 40, 'Butterfly!'); } else if (d.trail && ++pair % 6 === 0) w = MIX[stage % 3][2]; if (ARC) ARC.add(stage >= TARGETS.length ? 20 : 10, q[0], q[1], w); } }
+}
 const stick = { id: null, x0: 0, y0: 0, dx: 0, dy: 0 };
 let moved = false, floated = false, touchy = matchMedia('(pointer: coarse)').matches;
 
@@ -280,8 +300,8 @@ function foundSound() { [3, 5, 6, 8, 10].forEach((n, i) => SND.bell(n, 0.075, i 
 function endSound() { [0, 2, 3, 5, 6, 8, 10].forEach((n, i) => SND.bell(n, 0.07, 0.6 + i * 0.32)); }
 
 /* ---------- lockets ---------- */
-function crop(cv, t) {
-  const c = cv.getContext('2d'), r = W * 0.05;
+function crop(cv, t, k = 0.05) {
+  const c = cv.getContext('2d'), r = W * k;
   c.filter = 'brightness(1.4) contrast(1.1)';
   c.drawImage(img, t.u * W - r, t.v * H - r, 2 * r, 2 * r, 0, 0, cv.width, cv.height);
 }
@@ -299,12 +319,12 @@ function addToAlbum(t) {
 /* ---------- flow ---------- */
 function reset() {
   stage = 0; stageTime = 0; me.x = HOME.u * W; me.y = HOME.v * H + 30; me.a = 0; me.alpha = 1;
-  cam.x = me.x; cam.y = me.y; cam.view = GROUND_VIEW * W; $('album').innerHTML = ''; showSeek();
+  cam.x = me.x; cam.y = me.y; cam.view = GROUND_VIEW * W; $('album').innerHTML = ''; showSeek(); got = pair = flies = 0; joy = -9; sow(); if (ARC) ARC.start();
 }
 function begin() {
   audioOn(); reset(); state = 'play';
   $('title').classList.add('hidden'); $('end').classList.add('hidden');
-  ['hud', 'bFloat', 'bSquint', 'bMute', 'tip'].forEach(i => $(i).classList.remove('hidden'));
+  ['hud', 'bMute', 'tip'].forEach(i => $(i).classList.remove('hidden'));
   moved = floated = false; tip();
   ripple(me.x, me.y, 1.2);
 }
@@ -312,14 +332,14 @@ function tip() {
   const t = $('tip');
   if (state !== 'play' || stage > 0) { t.classList.add('hidden'); return; }
   t.classList.remove('hidden');
-  t.textContent = !moved ? (touchy ? 'drag to walk' : 'arrow keys to walk')
-                : !floated ? (touchy ? 'hold the parasol to float up and look' : 'hold space to float up and look')
-                : 'float towards the thing in the round picture, then come down on it';
+  t.textContent = !moved ? (touchy ? 'drag anywhere: the parasol lifts you' : 'arrow keys to fly') : 'follow the dots to the thing in the round picture';
 }
 function found() {
   const t = TARGETS[stage];
   ripple(t.u * W, t.v * H, 2.4); foundSound(); addToAlbum(t);
-  stage++; stageTime = 0; tip();
+  if (ARC) { const q = scr(t.u * W, t.v * H); ARC.add(100, q[0], q[1] - 30, NAMES[stage]); }
+  joy = time; show(t, NAMES[stage], stage + 1);
+  stage++; stageTime = 0; tip(); strew(); if (stage >= TARGETS.length && ARC) setTimeout(() => ARC.big('Dots go wild! \u00d72'), 900);
   const s = $('seek'); s.classList.add('pop');
   setTimeout(() => { showSeek(); s.classList.remove('pop'); }, 260);
 }
@@ -343,11 +363,12 @@ function update(dt) {
     const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
     me.moving = m > 0.08;
     // Once everything is found the parasol lifts her by itself, out of the painting.
-    const up = held.float || keys.has('Space') || (stage >= TARGETS.length && stageTime > 1.4);
-    me.a = Math.max(0, Math.min(1, me.a + (up ? 0.5 : -0.42) * dt));
+    const up = held.float || keys.has('Space') || (stage >= TARGETS.length && stageTime > 15), want = up ? 1 : time - joy < 1.7 ? 0.97 : me.moving ? 0.5 : 0.3;
+    me.a = Math.max(0, Math.min(1, me.a + Math.max((time - joy < 4 ? -0.7 : -0.3) * dt, Math.min((up ? 0.5 : 1.3) * dt, want - me.a))));
+    catchDots(); if (ARC) ARC.tick(dt);
     const g = GROUND_VIEW * W, view = g * Math.pow(capView() / g, ease(me.a));
     cam.view += (view - cam.view) * Math.min(1, dt * 6);
-    const speed = Math.max(74, cam.view * 0.42);
+    const speed = Math.max(74, cam.view * 0.55);
     me.x = Math.max(4, Math.min(W - 4, me.x + dx * speed * dt));
     me.y = Math.max(4, Math.min(H - 4, me.y + dy * speed * dt));
     if (me.moving) {
@@ -359,20 +380,20 @@ function update(dt) {
     if (me.a > 0.5 && !floated) { floated = true; tip(); }
     if (stage < TARGETS.length) {
       const t = TARGETS[stage];
-      if (me.a < 0.2 && Math.hypot(me.x - t.u * W, me.y - t.v * H) < W * 0.05) found();
+      if (Math.hypot(me.x - t.u * W, me.y - t.v * H) < W * 0.05) found();
     } else if (me.a > 0.97) {
       state = 'ending'; endT = 0; endFrom = { x: me.x, y: me.y, cx: cam.x, cy: cam.y, v: cam.view };
       ['hud', 'bFloat', 'bSquint', 'tip'].forEach(i => $(i).classList.add('hidden')); endSound();
     }
   }
   if (state === 'ending') {
-    endT += dt; const k = ease(Math.min(1, endT / 7));
+    endT += dt * (window.HURRY ? HURRY() : 1); const k = ease(Math.min(1, endT / 7));
     cam.x = endFrom.cx + (W / 2 - endFrom.cx) * k; cam.y = endFrom.cy + (H * 0.64 - endFrom.cy) * k;
     cam.view = endFrom.v + (fitView() - endFrom.v) * k;
     me.x = endFrom.x + (HOME.u * W - endFrom.x) * k; me.y = endFrom.y + (HOME.v * H + 22 - endFrom.y) * k;
     me.a = 1 - ease(Math.min(1, Math.max(0, (endT - 2) / 5)));
     me.alpha = 1 - Math.min(1, Math.max(0, (endT - 6.4) / 1.4)); me.moving = false;
-    if (endT > 8.2) { state = 'done'; $('end').classList.remove('hidden'); }
+    if (endT > 8.2) { state = 'done'; if (ARC) ARC.finish($('end').querySelector('.card') || $('end'), [['Dots caught', got, String(got)], ['Butterflies', flies, String(flies)]]); $('end').classList.remove('hidden'); }
     return;
   }
   if (state === 'done') { cam.x = W / 2; cam.y = H * 0.64; cam.view = fitView(); me.alpha = 0; return; }
@@ -523,22 +544,23 @@ function draw() {
 
   fx.clearRect(0, 0, fxc.width, fxc.height);
   const dpr = fxc.width / innerWidth;
+  if (state === 'play') for (const d of dots) { if (time < d.off) continue; const x = (d.x - cam.x) / sc + fxc.width / 2, y = (d.y - cam.y) / sc + fxc.height / 2 + Math.sin(time * 4 + d.x) * 4 * dpr; if (x < -30 || y < -30 || x > fxc.width + 30 || y > fxc.height + 30) continue; if (d.fly) { const f = Math.abs(Math.sin(time * 11 + d.x)) * .75 + .25; fx.save(); fx.translate(x, y); fx.rotate(Math.sin(d.fly) * .4); fx.lineWidth = 3 * dpr; fx.strokeStyle = '#2c1606'; fx.fillStyle = d.col; for (const s of [-1, 1]) for (const [ox, oy, rx, ry] of [[15, -8, 15, 13], [11, 11, 11, 9]]) { fx.beginPath(); fx.ellipse(s * ox * f * dpr, oy * dpr, rx * f * dpr, ry * dpr, s * .5, 0, 7); fx.fill(); fx.stroke(); } fx.beginPath(); fx.moveTo(0, -13 * dpr); fx.lineTo(0, 15 * dpr); fx.lineWidth = 5 * dpr; fx.stroke(); fx.restore(); continue; } const R = (d.trail ? 16 : 13) * dpr; fx.fillStyle = 'rgba(255,255,255,.9)'; fx.beginPath(); fx.arc(x, y, R + 4 * dpr, 0, 7); fx.fill(); fx.fillStyle = d.col; fx.beginPath(); fx.arc(x, y, R, 0, 7); fx.fill(); fx.fillStyle = 'rgba(255,255,255,.75)'; fx.beginPath(); fx.arc(x - R * .3, y - R * .35, R * .28, 0, 7); fx.fill(); }
   if (t) {
     // A glint over the target; from up high, a glint at the edge of the screen points the way to it.
     let sx = (t.u * W - cam.x) / sc + fxc.width / 2, sy = (t.v * H - cam.y) / sc + fxc.height / 2;
     const m = 34 * dpr, on = sx > m && sx < fxc.width - m && sy > m && sy < fxc.height - m;
     const pulse = 0.55 + 0.45 * Math.sin(time * 5);
-    if (on) star(sx, sy - 16 * dpr, (10 + 5 * pulse) * dpr, 0.9);
+    if (on) { star(sx, sy - 16 * dpr, (10 + 5 * pulse) * dpr, 0.9); fx.strokeStyle = '#ffd23c'; fx.lineWidth = 5 * dpr; fx.setLineDash([16 * dpr, 10 * dpr]); fx.beginPath(); fx.arc(sx, sy, (52 + 8 * pulse) * dpr, 0, 7); fx.stroke(); fx.setLineDash([]); }
     else {
       // Up high the glint always shows; on the ground only once she is close, for the last few steps.
       const close = Math.hypot(me.x - t.u * W, me.y - t.v * H) < W * 0.2 ? 0.8 : 0;
       sx = Math.max(m, Math.min(fxc.width - m, sx)); sy = Math.max(m, Math.min(fxc.height - m, sy));
-      star(sx, sy, (9 + 5 * pulse) * dpr, Math.max(close, 0.85 * Math.min(1, Math.max(0, me.a - 0.3) * 3)));
+      star(sx, sy, (16 + 7 * pulse) * dpr, 1);
     }
   }
   if (me.alpha > 0 && state !== 'title') {
     const x = (me.x - cam.x) / sc + fxc.width / 2, y = (me.y - cam.y) / sc + fxc.height / 2;
-    drawGirl(x, y, Math.max(17 / sc, 40 * dpr), me.a, me.alpha);
+    drawGirl(x, y, Math.max(17 / sc, 74 * dpr), me.a, me.alpha);
   }
   if (stick.id !== null && touchy) {
     fx.save(); fx.globalAlpha = 0.28; fx.strokeStyle = '#fff'; fx.lineWidth = 2 * dpr; fx.beginPath();
@@ -617,7 +639,7 @@ img.onerror = () => { const e = $('err'); e.textContent = 'The painting could no
 img.src = IMG_SRC;
 
 // For testing from the console.
-window.__sunday = { get state() { return state; }, get stage() { return stage; }, me, cam, begin,
+window.__sunday = { get state() { return state; }, get stage() { return stage; }, me, cam, begin, get W() { return W; }, get H() { return H; },
   go(i) { const t = TARGETS[i]; me.x = t.u * W; me.y = t.v * H; me.a = 0; } };
 })();
 </script>

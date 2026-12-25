@@ -15,7 +15,8 @@ window.RUN = o => {
       if (free && off < 45 && (Math.abs(Math.atan2(Math.sin(rel), Math.cos(rel))) < 1.15 || way < 0 && Math.PI - Math.abs(rel) < 1.15 || stuck > .3 || off > 8)) { const want = Math.atan2(look.x - me.x, -(look.z - me.z)); yaw = cl(wrap(want - me.yaw), -1, 1) * Math.min(1, dt * (2.2 + b * 4 + stuck * 4 + Math.min(3, off * .25))) * Math.max(.35, 1 - Math.abs(turn) * .8); }
       const bend = Math.abs(wrap(Math.atan2(look.dx, -look.dz) - ry)), want = !free || stuck > .3 || near < 16 || off > 14 ? 0 : bend > .5 ? .35 : 1; b += cl(want - b, -dt * 2.6, dt * .75); lines.style.opacity = cl((b - .45) * 1.1, 0, .6);
       if (o.brake && way > 0 && q.s > o.brake) { b = 0; return { yaw, k: .06, turn: 1 }; }      /* the end of the road: she comes to rest there by herself */
-      return { yaw, k: 1 + b * (max - 1), turn: 1 - b * .35 };
+      const zip = window.__zip > performance.now() && near > 9; if (zip) lines.style.opacity = .75;      /* a tap on the gold sign: a burst of speed */
+      return { yaw, k: (1 + b * (max - 1)) * (zip ? 1.4 : 1), turn: 1 - b * .35 };
     } };
 };
 RUN.tap = window.__tap;      // true once, just after a fresh tap

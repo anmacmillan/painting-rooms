@@ -406,7 +406,7 @@ function update(dt) {
     } else if (state === 'renoir') {
       if (hold) tT = Math.min(tT, 3.6);
       lerpTo(CAMR.pos, CAMR.look, CAMR.fov, 1);
-      if (tT > 1.4 && tT < 1.55) $('melt').src = 'images/renoir_grenouillere.jpg';
+      if (tT > 1.4 && !$('melt').src.includes('renoir')) $('melt').src = 'images/renoir_grenouillere.jpg';
       if (tT > 2.2 && tT < 2.35) plate('Renoir: La Grenouillère', 'La Grenouillère', PLATE_B);
       if (tT > 4.0) { $('melt').classList.add('show'); document.body.classList.add('melting'); }
       if (tT > 8.6) {
