@@ -42,7 +42,7 @@ export function makeScore(o) {
     #scWho { display:block; font-size:.86em; line-height:1.25; color:#ffe9a0; pointer-events:auto; cursor:pointer; white-space:nowrap; }
     @keyframes scFly { 0% { opacity:0; transform:translate(-50%, 30px) scale(.5) rotate(-6deg); } 18% { opacity:1; transform:translate(-50%, 0) scale(1.25) rotate(3deg); } 34% { transform:translate(-50%, -6px) scale(1) rotate(0); } 75% { opacity:1; } 100% { opacity:0; transform:translate(-50%, -110px) scale(.9); } }
     
-    #scToast { position:fixed; top:62px; left:50%; transform:translate(-50%,-8px); z-index:6; font:italic clamp(15px,2.2vw,20px) "Iowan Old Style",Palatino,Georgia,serif; color:#fff3c8; text-shadow:0 2px 8px rgba(0,0,0,.75); opacity:0; transition:opacity .25s, transform .25s; pointer-events:none; white-space:nowrap; }
+    #scToast { position:fixed; top:104px; left:50%; transform:translate(-50%,-8px); z-index:6; font:italic clamp(15px,2.2vw,20px) "Iowan Old Style",Palatino,Georgia,serif; color:#fff3c8; text-shadow:0 2px 8px rgba(0,0,0,.75); opacity:0; transition:opacity .25s, transform .25s; pointer-events:none; white-space:nowrap; }
     #scToast.show { opacity:1; transform:translate(-50%,0); }
     #scCard { font-size:clamp(14px,1.9vw,17px); line-height:1.5; margin:0; order:-1; } #scCard b { color:#f2c865; font-size:2.1em; font-weight:600; } #scCard i { opacity:.7; }
     a.go { display:inline-block; text-decoration:none; margin-top:.6em; font:inherit; font-size:clamp(17px,2.4vw,22px); color:var(--paper,#f4efe2); background:var(--go,#a8552e); border-radius:999px; padding:.6em 1.7em; box-shadow:0 6px 18px rgba(0,0,0,.4); }
@@ -75,10 +75,10 @@ export function makeScore(o) {
   const lam = c => new THREE.MeshLambertMaterial(c), glow = c => new THREE.MeshBasicMaterial({ color: c });
   // the coin of the place and time: Florence's gold florin, Rome's silver scudo, the Dutch gold ducat, the Norwegian silver krone
   const COINS = { florin: ['#f0c13a', '#b8861c'], scudo: ['#d4d8de', '#8a9098'], ducat: ['#f3cf4a', '#a8781a'], krone: ['#dfe3e8', '#7f8894'], shilling: ['#e6e9ee', '#8a929c'], franc: ['#f0d264', '#a8842a'], owl: ['#e3e6ea', '#868e98'], patagon: ['#dde1e6', '#80888f'], zecchino: ['#f6d65a', '#a9801c'], sestertius: ['#d9b56a', '#8a6a2a'], sovereign: ['#f3cf4a', '#a8781a'] };
-  function thing() {
+  function thing(small) {
     const g = new THREE.Group(), [face, rim] = COINS[o.thing] || COINS.florin, mats = [new THREE.MeshBasicMaterial({ color: face, transparent: true }), new THREE.MeshBasicMaterial({ color: rim, transparent: true })];
     const c = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.04, 22), mats[0]); c.rotation.x = Math.PI / 2; g.add(c); const r = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.024, 6, 24), mats[1]); g.add(r);
-    for (const z of [0.022, -0.022]) { const d = new THREE.Mesh(new THREE.CircleGeometry(0.11, 5), mats[1]); d.position.z = z; if (z < 0) d.rotation.y = Math.PI; g.add(d); }      // a stamped device on each face
+    if (!small) for (const z of [0.022, -0.022]) { const d = new THREE.Mesh(new THREE.CircleGeometry(0.11, 5), mats[1]); d.position.z = z; if (z < 0) d.rotation.y = Math.PI; g.add(d); }      // a stamped device on each face
     g.userData.mats = mats; return g;
   }
   const haloTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'), r = g.createRadialGradient(48, 48, 2, 48, 48, 48); r.addColorStop(0, 'rgba(255,236,170,.85)'); r.addColorStop(0.35, 'rgba(255,214,120,.35)'); r.addColorStop(1, 'rgba(255,200,90,0)'); g.fillStyle = r; g.fillRect(0, 0, 96, 96); return new THREE.CanvasTexture(c); })();
@@ -86,11 +86,12 @@ export function makeScore(o) {
   const clear = s => !(o.avoid || []).some(a => Math.abs(a - s) < 16) && s > 14 && s < LEN - 16;
   const spot = (s, off) => { const p = at(s); return [p.x - p.dz * off, p.z + p.dx * off, p]; };
   const picks = [], ditches = [];
-  const addPick = (x, z, y, i) => { const g = thing(), mats = g.userData.mats, h = new THREE.Sprite(haloM.clone()); h.scale.setScalar(1.5); g.add(h); mats.push(h.material); g.userData = { x, z, y, ph: i * 1.7, mats, pop: 0 }; g.position.set(x, y, z); scene.add(g); picks.push(g); };
+  const addPick = (x, z, y, i, small) => { const g = thing(small), mats = g.userData.mats, h = new THREE.Sprite(haloM.clone()); h.scale.setScalar(small ? .8 : 1.5); g.add(h); mats.push(h.material); g.userData = { x, z, y, x0: x, z0: z, y0: y, small, ph: i * 1.7, mats, pop: 0 }; g.position.set(x, y, z); scene.add(g); picks.push(g); };
   for (let s = 22, i = 0; s < LEN - 18; s += 19, i++) {
     if (!clear(s)) continue; const off = [-1.5, 0, 1.5, 0.8, -0.8][i % 5], [x, z] = spot(s, off); if (o.blocked(x, z)) continue;
     addPick(x, z, o.groundY(x, z) + (i % 4 === 3 ? 2.0 : 0.85), i);
   }
+  for (let s = 26, n = 0; s < LEN - 18; n++) { for (let k = 0; k < 7; k++, s += 2.7) { if (!clear(s)) continue; const [x, z] = spot(s, Math.sin(s * 0.16 + n) * Math.min(1.5, half * 0.5)); if (o.blocked(x, z) || picks.some(g => Math.hypot(g.userData.x - x, g.userData.z - z) < 1.6)) continue; addPick(x, z, o.groundY(x, z) + 0.8, 300 + k, true); } s += 13; }
   const ditchTex = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.fillStyle = o.ditchColor || '#16263c'; g.fillRect(0, 0, 256, 64);
     for (let k = 0; k < 60; k++) { g.strokeStyle = `rgba(${150 + Math.random() * 90},${190 + Math.random() * 50},255,${0.12 + Math.random() * 0.3})`; g.lineWidth = 1 + Math.random() * 2; const y = Math.random() * 64, x = Math.random() * 256; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + 14, y - 3, x + 26, y + 3, x + 40 + Math.random() * 30, y); g.stroke(); } const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const ditchM = new THREE.MeshBasicMaterial({ map: ditchTex }), lipM = lam({ color: o.lipColor || '#6a5a48' }), darkM = new THREE.MeshBasicMaterial({ color: '#07090d' });
@@ -128,14 +129,14 @@ export function makeScore(o) {
   // a few of the townspeople have had too much: they weave right across the way, and walking into one costs you
   const drunks = (o.walkers || []).filter((w, i) => i % 9 === 4).slice(0, 4).map((w, i) => ({ w, base: w.off, ph: i * 2.1, cool: 0 }));
   // ---- two gifts on the road: wings on her heels (she runs much faster for a while) and a laurel crown (every gain is doubled) ----
-  const powers = [], power = { wings: 0, laurel: 0 };
+  const powers = [], power = { wings: 0, laurel: 0, rush: 0 };
   if (o.powerups !== false) [['wings', 0.3], ['laurel', 0.62]].forEach(([kind, f]) => { let s = f * LEN; for (let n = 0; n < 6 && !free(s); n++) s += 8; if (!free(s)) return; const p = at(s); if (o.blocked(p.x, p.z)) return; const g = new THREE.Group();
     if (kind === 'wings') for (const e of [-1, 1]) { const w = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.7, 3), glow('#f4f8ff')); w.scale.z = 0.25; w.rotation.z = e * 1.15; w.position.set(e * 0.3, 0.05, 0); g.add(w); }
     else { g.add(new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.06, 6, 20), glow('#4f9a4a'))); for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 5), glow('#f2c865')); b.position.set(Math.cos(i * 1.05) * 0.3, Math.sin(i * 1.05) * 0.3, 0.05); g.add(b); } }
     const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: kind === 'wings' ? 0xbfe0ff : 0xc8ffb0, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); h.scale.setScalar(2.4); g.add(h);
     const y = o.groundY(p.x, p.z) + 1.05; g.position.set(p.x, y, p.z); scene.add(g); powers.push({ kind, g, x: p.x, z: p.z, y }); });
-  const gm = () => Math.min(4, mult * (power.laurel > 0 ? 2 : 1));
-  let pts = 0, got = 0, leaps = 0, seen = new Set(), clock = 0, running = false, toastT = 0, lastS = 0, streak = 0, lastGain = -9, mult = 1;
+  const gm = () => Math.min(4, mult * (power.laurel > 0 || power.rush > 0 ? 2 : 1));
+  let pts = 0, got = 0, leaps = 0, seen = new Set(), clock = 0, running = false, toastT = 0, lastS = 0, streak = 0, lastGain = -9, mult = 1, goldRun = 0;
   const flow = n => { streak = clock - lastGain < 3.2 ? streak + n : n; lastGain = clock; const m = 1 + Math.min(3, Math.floor(streak / 4)); if (m > mult) say(`×${m}  keep it flowing!`); mult = m; };
   const lose = (n, msg) => { if (n > 0 && typeof fly === 'function') fly('−' + n, true); pts = Math.max(0, pts - n); streak = 0; mult = 1; say(msg); show(); hud.classList.remove('hurt'); void hud.offsetWidth; hud.classList.add('hurt'); if (SND && SND.puff) SND.puff(0.12); };
   hud.innerHTML = '<span class="coin"></span><span class="n">0</span><span><span id="scWho"></span><small class="p"></small><small class="c"></small></span>';
@@ -149,17 +150,19 @@ export function makeScore(o) {
   const fly = (txt, bad) => { const f = document.createElement('div'); f.className = 'scFly' + (bad ? ' bad' : ''); f.textContent = txt; f.style.left = (50 + (Math.random() - 0.5) * 14) + '%'; f.style.top = (30 + (Math.random() - 0.5) * 6) + '%'; document.body.appendChild(f); setTimeout(() => f.remove(), 1300); };
   const bump = gain => { hud.classList.remove('bump'); void hud.offsetWidth; hud.classList.add('bump'); fly('+' + gain); };
   const chime = () => { if (!SND || !SND.bell) return; const k = Math.min(6, Math.floor(streak / 2)); SND.bell(5 + k, 0.075); SND.bell(7 + k, 0.07, 0.07); SND.bell(9 + k, 0.05, 0.15); };      // three quick rising notes, higher as the run of coins grows      // three quick rising notes: a coin taken
-  function start() { clearWin(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();      /* else Enter, pressed in play, clicks the Start button again and restarts the level */ bagStart(); pts = 0; got = 0; leaps = 0; seen = new Set(); clock = 0; running = true; lastS = 0; for (const g of picks) { g.visible = true; g.userData.pop = 0; g.scale.setScalar(1); for (const m of g.userData.mats) m.opacity = 1; } for (const d of ditches) d.wet = d.leapt = d.inside = false; for (const h of hurdles) h.hit = h.over = h.vaulted = false; power.wings = power.laurel = 0; for (const q of powers) q.g.visible = true; for (const q of slops) { q.state = 'idle'; q.blob.visible = false; q.pail.visible = false; q.shade.material.opacity = 0; } streak = 0; mult = 1; lastGain = -9; hud.style.display = ''; show(); const c = document.getElementById('scCard'); if (c) c.remove(); }
+  function start() { clearWin(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();      /* else Enter, pressed in play, clicks the Start button again and restarts the level */ bagStart(); pts = 0; got = 0; leaps = 0; seen = new Set(); clock = 0; running = true; lastS = 0; goldRun = 0; power.rush = 0; for (const g of picks) { const u = g.userData; u.x = u.x0; u.z = u.z0; u.y = u.y0; g.position.set(u.x, u.y, u.z); g.visible = true; g.userData.pop = 0; g.scale.setScalar(1); for (const m of g.userData.mats) m.opacity = 1; } for (const d of ditches) d.wet = d.leapt = d.inside = false; for (const h of hurdles) h.hit = h.over = h.vaulted = false; power.wings = power.laurel = 0; for (const q of powers) q.g.visible = true; for (const q of slops) { q.state = 'idle'; q.blob.visible = false; q.pail.visible = false; q.shade.material.opacity = 0; } streak = 0; mult = 1; lastGain = -9; hud.style.display = ''; show(); const c = document.getElementById('scCard'); if (c) c.remove(); }
   function award(id, n, label) { if (!running || seen.has(id)) return; seen.add(id); takePicture(id, label || id); pts += n ?? PTS.painting; say(`+${n ?? PTS.painting}  ${label || id}`); show(); bump(n ?? PTS.painting); if (SND && SND.bell) [4, 6, 8, 11].forEach((k, i) => SND.bell(k, 0.07, i * 0.09)); }
   // returns true on the frame she blunders into a ditch, so the game can check her speed
   function update(dt, me, playing, time = performance.now() / 1000) {
     if (toastT > 0 && (toastT -= dt) <= 0) toast.classList.remove('show');
     ditchTex.offset.x = time * 0.12;
-    for (const g of picks) if (g.visible) { const u = g.userData;
-      if (u.pop > 0) { u.pop -= dt; const k = 1 - Math.max(0, u.pop) / 0.45; g.rotation.y += dt * 18; g.position.y = u.y + k * 1.5; g.scale.setScalar(1 + k * 1.3); for (const m of u.mats) m.opacity = 1 - k * k; if (u.pop <= 0) g.visible = false; }
+    for (const g of picks) if (g.visible) { const u = g.userData, near = Math.abs(u.x - me.x) < 48 && Math.abs(u.z - me.z) < 48; if (u.near !== near) { u.near = near; for (const c of g.children) c.visible = near; } if (!near) continue;      /* only the gold close by is drawn: an old iPad has to carry it */
+      if (u.pop > 0 && u.small) { u.pop -= dt * 2.4; const k = Math.max(0, u.pop / 0.45); g.scale.setScalar(k * .7 + .01); g.children[g.children.length - 1].visible = false; g.position.x += (me.x - g.position.x) * .4; g.position.z += (me.z - g.position.z) * .4; if (u.pop <= 0) g.visible = false; }
+      else if (u.pop > 0) { u.pop -= dt; const k = 1 - Math.max(0, u.pop) / 0.45; g.rotation.y += dt * 18; g.position.y = u.y + k * 1.5; g.scale.setScalar(1 + k * .5); for (const m of u.mats) m.opacity = 1 - k * k; if (u.pop <= 0) g.visible = false; }
       else { g.rotation.y += dt * 2.2; g.position.y = u.y + Math.sin(time * 2.4 + u.ph) * 0.09; } }
     if (!running || !playing) return false; clock += dt; let stumble = false;
-    for (const g of picks) if (g.visible && !g.userData.pop) { const u = g.userData; if (Math.abs(me.x - u.x) < 1.1 && Math.abs(me.z - u.z) < 1.1 && Math.abs(me.y + 0.9 - u.y) < 1.3) { u.pop = 0.45; got++; flow(1); const gain = PTS.pick * gm(); pts += gain; show(); bump(gain); chime(); } }
+    for (const g of picks) if (g.visible && !g.userData.pop) { const u = g.userData; if (!u.near) continue; { const dx = me.x - u.x, dz = me.z - u.z, d = Math.hypot(dx, dz), r = power.rush > 0 ? 6 : 3.4; if (d < r && d > .05 && Math.abs(me.y + 0.9 - u.y) < 2.2) { const k = Math.min(1, dt * (4 + (r - d) * 4)); u.x += dx * k; u.z += dz * k; u.y += (me.y + 0.9 - u.y) * k; g.position.x = u.x; g.position.z = u.z; } }      /* gold flies to her: a near miss is not a miss */
+      if (Math.abs(me.x - u.x) < 1.1 && Math.abs(me.z - u.z) < 1.1 && Math.abs(me.y + 0.9 - u.y) < 1.3) { u.pop = 0.45; got++; flow(1); const gain = (u.small ? 2 : PTS.pick) * gm(); pts += gain; show(); if (u.small) { hud.classList.remove('bump'); void hud.offsetWidth; hud.classList.add('bump'); } else bump(gain); chime(); goldRun++; if (goldRun >= 18 && !(power.rush > 0)) { goldRun = 0; power.rush = 7; fly('Golden run!'); say('Golden run! Everything flies to you'); if (SND && SND.bell) [5, 7, 9, 12, 14].forEach((k, i) => SND.bell(k, 0.08, i * 0.07)); } } }
     const s = o.nearest(me.x, me.z).s;
     for (const d of ditches) { const inside = Math.abs(s - d.s) < d.w / 2 - 0.3 && Math.hypot(me.x - d.x, me.z - d.z) < half + 0.5;
       if (inside && !me.air && !d.wet) { d.wet = true; stumble = true; lose(15, `${o.wet === false ? 'Oof!' : 'Splash!'} −15. Leap the ${o.ditch || 'ditch'}!`); }
@@ -168,12 +171,12 @@ export function makeScore(o) {
       d.inside = inside; }
     const alt = me.y - o.groundY(me.x, me.z);
     for (const q of powers) { q.g.rotation.y += dt * 1.8; q.g.position.y = q.y + Math.sin(time * 2 + q.x) * 0.12; if (q.g.visible && Math.hypot(me.x - q.x, me.z - q.z) < 1.3 && alt < 2.2) { q.g.visible = false; power[q.kind] = q.kind === 'wings' ? 9 : 14; say(q.kind === 'wings' ? 'Wings on your heels! Run!' : 'A laurel crown! Everything counts double'); show(); if (SND && SND.bell) [5, 7, 9, 12].forEach((k, i) => SND.bell(k, 0.08, i * 0.08)); } }
-    for (const k of ['wings', 'laurel']) if (power[k] > 0) { const was = Math.ceil(power[k]); power[k] -= dt; if (Math.ceil(power[k]) !== was) show(); }
-    if (power.wings > 0 && me.speed > 1 && !me.air) { const ex = Math.sin(me.yaw) * me.speed * 0.7 * dt, ez = -Math.cos(me.yaw) * me.speed * 0.7 * dt; if (!o.blocked(me.x + ex, me.z + ez)) { me.x += ex; me.z += ez; } }      // the wings: she covers the ground much faster
+    for (const k of ['wings', 'laurel', 'rush']) if (power[k] > 0) { const was = Math.ceil(power[k]); power[k] -= dt; if (Math.ceil(power[k]) !== was) show(); }
+    if ((power.wings > 0 || power.rush > 0) && me.speed > 1 && !me.air) { const f = power.wings > 0 ? 0.7 : 0.4, ex = Math.sin(me.yaw) * me.speed * f * dt, ez = -Math.cos(me.yaw) * me.speed * f * dt; if (!o.blocked(me.x + ex, me.z + ez)) { me.x += ex; me.z += ez; } }      // the wings: she covers the ground much faster
     for (const h of hurdles) { const d = Math.hypot(me.x - h.x, me.z - h.z);
       if (d < 0.95) { if (alt < 0.7 && !h.hit) { h.hit = true; h.over = false; stumble = true; lose(10, 'Oof! −10. Leap the barrels!'); } else if (alt >= 0.7 && !h.hit) h.over = true; }
       else { if (h.over && !h.vaulted && d > 1.2) { h.vaulted = true; leaps++; flow(2); const gain = 20 * gm(); pts += gain; say(`+${gain}  Vaulted!`); show(); bump(gain); if (SND && SND.bell) { SND.bell(8, 0.07); SND.bell(11, 0.06, 0.1); } } if (d > 2.6) { h.hit = false; h.over = false; } } }
-    if (mult > 1 && clock - lastGain > 3.2) { mult = 1; streak = 0; show(); }
+    if (clock - lastGain > 4) goldRun = 0; if (mult > 1 && clock - lastGain > 3.2) { mult = 1; streak = 0; show(); }
     for (const q of slops) {
       const ds = q.s - s, d = Math.hypot(me.x - q.x, me.z - q.z);
       if (q.state === 'idle' && ds > 2.5 && ds < 12 && d < 14) { q.state = 'warn'; q.t = 0; q.near = false; q.pail.visible = true; say(o.cry || '“Mind below!”'); if (SND && SND.bell) SND.bell(2, 0.05); }

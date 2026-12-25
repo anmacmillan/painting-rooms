@@ -411,7 +411,7 @@ function update(dt) {
     const dScr = Math.hypot(me.x - screamer.position.x, me.z - screamer.position.z);
     if (state === 'play' && !seenScream && ((dScr < 3.6 && dread > 0.8) || prog.s > S_SCREAM + 1.5)) { state = 'scream'; seenScream = true; wpT = 0; me.speed = 0; $('melt').src = 'scream.jpg'; $('melt').classList.add('quick'); document.body.classList.add('quick'); bubble.classList.remove('show'); SND.whoosh(0.1); }
     if (state === 'scream') {
-      wpT += dt; if (RUN.tap() && wpT > 2.7 && wpT < 7.0) wpT = 7.0;      /* a tap puts the picture away */
+      wpT += dt * 1.4; if (RUN.tap() && wpT > 2.7 && wpT < 7.0) wpT = 7.0;      /* a tap puts the picture away */
       if (wpT > 2.4 && wpT < 2.5) plate('The Scream', 'Edvard Munch, 1893 · National Museum, Oslo');
       if (wpT > 3.4 && wpT < 7.0) { $('melt').classList.add('show'); document.body.classList.add('melting'); }
       if (wpT > 7.0) { $('melt').classList.remove('show'); document.body.classList.remove('melting'); $('plate').classList.remove('show'); }

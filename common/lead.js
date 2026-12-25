@@ -3,13 +3,14 @@
    let L = LEAD();  each frame: const ld = L.step(me, target, turn, go, dt);  me.yaw += ld.yaw;  top speed * ld.k;   after the camera moves: L.mark(camera, V3 or null)  */
 window.LEAD = () => {
   const m = document.createElement('div'); m.style.cssText = 'position:fixed;left:0;top:0;z-index:4;width:0;height:0;pointer-events:none;display:none'; m.innerHTML = '<svg width="54" height="54" viewBox="-27 -27 54 54" style="position:absolute;left:-27px;top:-27px;overflow:visible"><path d="M0 20 L-17 -9 Q0 -1 17 -9 Z" fill="#ffc93c" stroke="#3a2205" stroke-width="3.5" stroke-linejoin="round"/></svg>'; document.body.appendChild(m);
-  const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), cl = (v, a, b) => Math.max(a, Math.min(b, v)); let hold = 0;
+  const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), cl = (v, a, b) => Math.max(a, Math.min(b, v)); let hold = 0, last = null, stuck = 0, side = 1;
   return {
     step(me, t, turn, go, dt) {
       if (Math.abs(turn) > .8) hold = .35; else hold -= dt;      /* a moment's grace after she steers, so a glance aside is not snatched back */
       if (!t || go < .3 || hold > 0) return { yaw: 0, k: 1 };
       const dx = t.x - me.x, dz = t.z - me.z, d = Math.hypot(dx, dz); if (d < .15) return { yaw: 0, k: 1 };
-      const w = 1 - Math.max(0, Math.abs(turn) - .12) * .75, a = wrap(Math.atan2(dx, -dz) - me.yaw); return { yaw: cl(a * Math.min(1, dt * 7), -4.6 * dt, 4.6 * dt) * w, k: Math.abs(a) > 1.1 ? .25 : Math.abs(a) > .5 && d < 5 ? .5 : 1 };
+      const moved = last ? Math.hypot(me.x - last[0], me.z - last[1]) : 1; last = [me.x, me.z]; if (moved < Math.max(.6, Math.abs(me.speed)) * dt * .3) { if (stuck <= 0) side = -side; stuck = Math.min(1.1, stuck + dt * 3); } else stuck = Math.max(0, stuck - dt * 1.2);      /* against a wall: she feels her way round it, one side and then the other */
+      const w = 1 - Math.max(0, Math.abs(turn) - .12) * .75, a = (stuck > .4 ? side * 1.25 : 0) + wrap(Math.atan2(dx, -dz) - me.yaw); return { yaw: cl(a * Math.min(1, dt * 7), -4.6 * dt, 4.6 * dt) * w, k: Math.abs(a) > 1.1 ? .25 : Math.abs(a) > .5 && d < 5 ? .5 : 1 };
     },
     mark(cam, v) {
       if (!v) { m.style.display = 'none'; return; } const p = v.clone().project(cam), W = innerWidth, H = innerHeight, back = p.z > 1; let x = p.x * (back ? -1 : 1), y = p.y * (back ? -1 : 1); const off = back || Math.abs(x) > .9 || Math.abs(y) > .8; let r = 0;

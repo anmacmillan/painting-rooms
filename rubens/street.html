@@ -307,7 +307,7 @@ function update(dt) {
     }
     // waypoints: the scene is set as the painting, the view takes the painter's place, melts into the picture, and lets her go
     for (const k in WAY) if (state === 'play' && !seen[k] && prog.s > WAY[k].s - 5 && prog.s < WAY[k].s + 7) { state = 'way'; wp = WAY[k]; wp.key = k; seen[k] = true; wpT = 0; me.speed = 0; $('melt').src = wp.img; bubble.classList.remove('show'); SND.whoosh(0.07); }
-    if (state === 'way') { wpT += dt; if (window.__road.holdStage) wpT = Math.min(wpT, 2.6); const k = Math.min(1, dt * 2.5), t0 = 1.6, t1 = 2.8, t2 = 7.4, t3 = 8.4; if (RUN.tap() && wpT > t0 + 0.2 && wpT < t2) wpT = t2;      /* a tap puts the picture away */
+    if (state === 'way') { wpT += dt * 1.4; if (window.__road.holdStage) wpT = Math.min(wpT, 2.6); const k = Math.min(1, dt * 2.5), t0 = 1.6, t1 = 2.8, t2 = 7.4, t3 = 8.4; if (RUN.tap() && wpT > t0 + 0.2 && wpT < t2) wpT = t2;      /* a tap puts the picture away */
       stand(meG, wp.F, wp.kid, wp.look, k); me.x = meG.position.x; me.z = meG.position.z; me.y = LAND;
       if (wp.key === 'bower') sitRubens(); else { stand(painter, wp.F, wp.man, wp.look, k); FIG.pose(painter, 0, 0); T(painter, 'head', -14); }
       if (wpT > t0 && wpT < t0 + 0.1) plate(wp.title, wp.line); if (wpT > t1 && wpT < t2) { $('melt').classList.add('show'); document.body.classList.add('melting'); }
