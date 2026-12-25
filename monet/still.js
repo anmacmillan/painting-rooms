@@ -93,29 +93,29 @@ function clump(c, rad, n, key, len, wid, droop = 0, light = .45) { for (let i = 
     clump(at(x, y, T), V(rx / F * T, ry / F * T, 1.3), n, 'canopy', .30, .13, .25, .42); }
 
 /* ---------- near leaves, top left ---------- */
-for (const [x, y, rx, ry, n, d] of [[60, 60, 60, 60, 150, 7.6], [55, 170, 34, 60, 95, 7.4], [70, 260, 30, 50, 75, 7.4], [50, 340, 32, 44, 70, 7.3], [55, 415, 26, 36, 45, 7.3], [160, 70, 48, 50, 110, 7.8], [185, 150, 38, 40, 75, 7.7], [205, 215, 26, 36, 42, 7.7], [300, 50, 55, 34, 90, 8], [330, 110, 48, 34, 75, 8], [365, 155, 28, 22, 28, 8], [230, 20, 90, 30, 110, 8], [-60, 120, 90, 130, 330, 7.2], [-150, 260, 90, 170, 360, 7], [-90, 400, 60, 90, 150, 7.1], [-230, 420, 80, 150, 260, 6.9], [100, -60, 260, 60, 500, 7.8]])
+for (const [x, y, rx, ry, n, d] of [[60, 60, 60, 60, 150, 7.6], [55, 170, 34, 60, 95, 7.4], [70, 260, 30, 50, 75, 7.4], [50, 340, 32, 44, 70, 7.3], [55, 415, 26, 36, 45, 7.3], [160, 70, 48, 50, 110, 7.8], [185, 150, 38, 40, 75, 7.7], [205, 215, 26, 36, 42, 7.7], [300, 50, 55, 34, 90, 8], [330, 110, 48, 34, 75, 8], [365, 155, 28, 22, 28, 8], [230, 20, 90, 30, 110, 8], [-60, 120, 90, 130, 330, 7.2], [-150, 260, 90, 170, 360, 7], [-90, 400, 60, 90, 150, 7.1], [-230, 420, 80, 150, 260, 6.9], [100, -60, 260, 60, 500, 7.8], [60, -190, 330, 100, 800, 7.7], [-330, 60, 150, 260, 800, 7.2], [-420, 330, 120, 200, 420, 7], [-300, -190, 260, 120, 600, 7.4]])
   clump(at(x, y, d), V(rx / F * d, ry / F * d, .5), n, 'leaves', .155, .068, .55, .4);
 for (const [a, b] of [[[-40, -40], [55, 380]], [[120, -40], [205, 220]], [[230, -30], [370, 150]], [[-240, -20], [-120, 420]]]) line(at(...a, 7.7), at(...b, 7.5), .03, 'leaves', .08);
 
 /* ---------- the floating café ---------- */
-{ const W0 = 12.25, W1 = 4.6, X = d => 3.34 + (12.25 - d) * .195, w = (d, h, o = 0) => V(X(d) + o, h, -d), hT = 2.58, hB = 1.12, BK = 4.2;
+{ const W0 = 12.25, W1 = 1.6, X = d => 3.34 + (12.25 - d) * .195, w = (d, h, o = 0) => V(X(d) + o, h, -d), hT = 2.58, hB = 1.12, BK = 4.2;
   under(quadT(w(W0, -.05, .22), w(W1, -.05, .22), w(W1, hB, 0), w(W0, hB, 0)), [.09, .11, .10]); // hull
-  surf(w(W0, 0, .2), w(W1, 0, .2), w(W1, hB, 0), w(W0, hB, 0), 520, 1.25, .15, (u, v) => vary(col('hull', .10 + .5 * v * v, .09), .015));
-  surf(w(W0, hB), w(W1, hB), w(W1, hT), w(W0, hT), 1700, .42, .085, (u, v) => { const b = Math.floor(u * 46) % 2; return vary(col('wall', .60 - .22 * u + b * .13 + .14 * v, .10), .015).map((q, i) => q * (1 + (Math.sin(u * 19 + v * 3) > .55 ? .10 : 0) * [1, .9, .6][i])); }, { along: 1, wob: .07, base: [.36, .37, .35] });
-  for (let i = 0; i < 24; i++) { const d = mix(W0, W1, i / 24); line(w(d, hB + .05, -.012), w(d, hT - .08, -.012), .018, 'hull', .22, 3); }
+  surf(w(W0, 0, .2), w(W1, 0, .2), w(W1, hB, 0), w(W0, hB, 0), 760, 1.25, .15, (u, v) => vary(col('hull', .10 + .5 * v * v, .09), .015));
+  surf(w(W0, hB), w(W1, hB), w(W1, hT), w(W0, hT), 2700, .42, .085, (u, v) => { const b = Math.floor(u * 64) % 2; return vary(col('wall', .60 - .22 * u + b * .13 + .14 * v, .10), .015).map((q, i) => q * (1 + (Math.sin(u * 19 + v * 3) > .55 ? .10 : 0) * [1, .9, .6][i])); }, { along: 1, wob: .07, base: [.36, .37, .35] });
+  for (let i = 0; i < 34; i++) { const d = mix(W0, W1, i / 34); line(w(d, hB + .05, -.012), w(d, hT - .08, -.012), .018, 'hull', .22, 3); }
   line(w(W0, hB, -.03), w(W1, hB, -.03), .07, 'hull', .05); line(w(W0, hT, -.04), w(W1, hT, -.04), .1, 'wall', .95); line(w(W0, hT - .1, -.05), w(W1, hT - .1, -.05), .05, 'hull', .15);
   under(quadT(V(X(W0), -.05, -W0), V(X(W0) + BK, -.05, -W0), V(X(W0) + BK, hT, -W0), V(X(W0), hT, -W0)), [.2, .22, .2]);
   under(quadT(w(W0, hB, .02), w(W1, hB, .02), w(W1, hB, BK), w(W0, hB, BK)), [.2, .16, .12]);
   // far rail, posts, eaves, roof
   line(w(W0, hT, BK), w(W1, hT, BK), .1, 'hull', .3); line(V(X(W0), hT, -W0), V(X(W0) + BK, hT, -W0), .1, 'wall', .7);
-  for (const d of [12.1, 10.9, 9.7, 8.5, 7.5, 6.6, 5.7]) for (const [o, t] of [[0, .22], [.05, .75]]) line(w(d, hT, o - .02), w(d, 3.9, o - .02), .075, t > .5 ? hex(0x5e4336) : hex(0x2a2320), 0, 34);
+  for (const d of [12.1, 10.9, 9.7, 8.5, 7.5, 6.6, 5.7, 4.6, 3.4, 2.2]) for (const [o, t] of [[0, .22], [.05, .75]]) line(w(d, hT, o - .02), w(d, 3.9, o - .02), .075, t > .5 ? hex(0x5e4336) : hex(0x2a2320), 0, 34);
   const eH = 3.82, rH = 4.62, e0 = W0 + .9, O = -.55; 
   under(quadT(w(e0, eH, O), w(W1 - 1, eH, O), w(W1 - 1, rH, .32), w(e0 - .5, rH, .32)), [.36, .40, .43]); under(quadT(w(e0, eH, O), w(W1 - 1, eH, O), w(W1 - 1, eH, BK + .5), w(e0, eH, BK + .5)), [.17, .14, .11]);
   under([w(e0, eH, O), w(e0 - .5, rH, .32), w(e0, eH, BK + .5)], [.3, .33, .34]);
-  surf(w(e0, eH, O), w(W1 - 1, eH, O), w(W1 - 1, rH, .32), w(e0 - .5, rH, .32), 1300, .6, .15, (u, v) => vary(col('roof', .62, .25), .02), { along: 1, wob: .2 });
-  for (let i = 0; i < 9; i++) { const d = e0 - .5 - i * 1.05; line(w(d, eH + .1, O - .02), w(d - .35, rH + .02, .3), .11, 'hull', .12, 9); }
-  for (let i = 0; i < 260; i++) { const d = mix(e0, W1 - 1, R()); dab(w(d, eH + G() * .05, O - .03), V(.195, 0, 1), .5, .09, vary(R() < .7 ? hex(0x7a4630) : hex(0x4a3026), .07)); }
-  for (let i = 0; i < 300; i++) { const d = mix(e0, W1 - 1, R()); dab(w(d, eH - .16 - R() * .08, O), V(.1 * G(), 1, 0), .24, .11, vary(hex(R() < .3 ? 0x5b4a35 : 0x2b2a22), .05)); }
+  surf(w(e0, eH, O), w(W1 - 1, eH, O), w(W1 - 1, rH, .32), w(e0 - .5, rH, .32), 1900, .6, .15, (u, v) => vary(col('roof', .62, .25), .02), { along: 1, wob: .2 });
+  for (let i = 0; i < 13; i++) { const d = e0 - .5 - i * 1.05; line(w(d, eH + .1, O - .02), w(d - .35, rH + .02, .3), .11, 'hull', .12, 9); }
+  for (let i = 0; i < 380; i++) { const d = mix(e0, W1 - 1, R()); dab(w(d, eH + G() * .05, O - .03), V(.195, 0, 1), .5, .09, vary(R() < .7 ? hex(0x7a4630) : hex(0x4a3026), .07)); }
+  for (let i = 0; i < 440; i++) { const d = mix(e0, W1 - 1, R()); dab(w(d, eH - .16 - R() * .08, O), V(.1 * G(), 1, 0), .24, .11, vary(hex(R() < .3 ? 0x5b4a35 : 0x2b2a22), .05)); }
   for (let i = 0; i < 20; i++) dab(w(e0 + .02, eH + i * .025, O - .06), V(G() * .5, 1, 0), .2, .1, hex(0x5c3a2a));
   // LOCATION CANOTS
   const cv = document.createElement('canvas'); cv.width = 2048; cv.height = 256; const g = cv.getContext('2d'); g.font = 'bold 205px Didot, Georgia, serif'; g.textBaseline = 'middle'; g.fillText('LOCATION  CANOTS', 20, 132, 2010);
@@ -170,13 +170,14 @@ for (const [x, y, c, s] of [[120, 512, 0x3a3f38, 1], [203, 518, 0x22333c, 1.1], 
 /* ---------- rowing boats ---------- */
 function boat(bow, stern, B, H, rim, k = 0) { const ax = stern.clone().sub(bow), L = ax.length(); ax.normalize(); const sd = V(-ax.z, 0, ax.x), N = 26;
   const prof = t => Math.pow(Math.sin(Math.min(1, t * 1.35 + .02) * 1.5708), .8) * (t > .75 ? 1 - .35 * (t - .75) / .25 : 1), pt = (t, s, v) => bow.clone().addScaledVector(ax, t * L + (1 - v) * .22 * (1 - t)).addScaledVector(sd, s * B / 2 * prof(t) * mix(.66, 1, v)).setY(mix(-.06, H * (1 + .38 * (1 - t) ** 3), v));
-  const T = [], I = []; for (let i = 0; i < N; i++) for (const s of [-1, 1]) { const a = i / N, b = (i + 1) / N; T.push(...quadT(pt(a, s, 0), pt(b, s, 0), pt(b, s, 1), pt(a, s, 1))); } under(T, [.10, .15, .13]);
+  const T = [], I = []; for (let i = 0; i < N; i++) for (const s of [-1, 1]) { const a = i / N, b = (i + 1) / N; T.push(...quadT(pt(a, s, 0), pt(b, s, 0), pt(b, s, 1), pt(a, s, 1))); } T.push(...quadT(pt(1, -1, 0), pt(1, 1, 0), pt(1, 1, 1), pt(1, -1, 1))); under(T, [.10, .15, .13]);
+  surf(pt(1, -1, 0), pt(1, 1, 0), pt(1, 1, 1), pt(1, -1, 1), 90, .4, .07, () => vary(col('boat', .4 + k, .1), .02));
   for (let i = 0; i < N; i++) { const a = i / N, b = (i + 1) / N, f = p => p.setY(.07); I.push(...quadT(f(pt(a, -.9, .4)), f(pt(b, -.9, .4)), f(pt(b, .9, .4)), f(pt(a, .9, .4)))); } under(I, [.16, .17, .13]);
   for (let i = 0; i < 950; i++) { const t = R(), s = R() < .5 ? -1 : 1, v = R(), p = pt(t, s, v), e = pt(Math.min(1, t + .03), s, v).sub(pt(Math.max(0, t - .03), s, v)).normalize(), nr = e.clone().cross(pt(t, s, 1).sub(pt(t, s, 0))).normalize(); if (nr.dot(V(0, EYE, 0).sub(p)) < 0) nr.negate(); const out = nr.dot(sd) * s > 0; dab(p.addScaledVector(nr, .012), e, rr(.3, .62), rr(.045, .09), out ? vary(col('boat', .2 + .5 * v + k, .09), .015) : vary(col('boatIn', .25 + .4 * v + k, .1), .02), nr); }
   for (let i = 0; i < 900; i++) { const t = rr(.01, 1), p = pt(t, rr(-.98, .98), .4).setY(.085); dab(p, ax, rr(.16, .34), rr(.04, .08), vary(col('boatIn', .3 + k, .14), .02), V(0, 1, 0)); }
   for (const t of [.3, .56, .82]) { const a = pt(t, -.95, .74), b = pt(t, .95, .74), o = ax.clone().multiplyScalar(.2); surf(a, b, b.clone().add(o), a.clone().add(o), 60, .3, .06, () => vary([.34 + k, .43 + k, .41 + k], .06), { base: [.3, .36, .34], wob: .08 }); }
   for (const s of [-1, 1]) for (let i = 0; i < 90; i++) { const t = (i + R()) / 90, p = pt(t, s, 1), e = pt(Math.min(1, t + .03), s, 1).sub(pt(Math.max(0, t - .03), s, 1)); dab(p.clone().add(V(0, .015, 0)), e, .24, .055, vary(col('boat', .85 + k, .14), .03), V(0, 1, 0)); if (rim) dab(pt(t, s * 1.02, .88).addScaledVector(sd, s * .02).add(V(0, .004, .006)), e, rr(.18, .4), .022 + .014 * R(), vary(hex(R() < .35 ? 0x5d4a3a : rim), .07), sd.clone().multiplyScalar(s).add(V(0, .5, 0)).normalize()); } }
-boat(on(438, 800, .42), on(-190, 1010, .3), 1.12, .36, 0x9a5a3c); boat(on(738, 872, .4), on(560, 1330, .3), .98, .33, 0, -.04); boat(on(1200, 640, .4), on(1560, 860, .3), .78, .34, 0xa85a40, -.1);
+boat(on(438, 800, .42), on(-130, 985, .3), .96, .33, 0x9a5a3c); boat(on(738, 872, .4), on(610, 1240, .3), .84, .28, 0x54614e, -.06); boat(on(1200, 640, .4), on(1560, 860, .3), .78, .34, 0xa85a40, -.1);
 boat(on(-150, 700, .4), on(-420, 790, .3), 1, .34, 0x7a4a38);
 scene.add(strokesMesh(S, new THREE.ShaderMaterial({ side: 2, uniforms: U, vertexShader: VERT, fragmentShader: FRAG })));
 
@@ -187,9 +188,13 @@ const WAVE = `uniform sampler2D tR; uniform mat4 uRP; uniform float uT;
 float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float slope(vec3 w,float d){ vec2 p=w.xz; float s=0.; float l=clamp(d*.055,.32,6.);
  s+=sin(p.y/l*3.2+4.2*ns(p*vec2(.55,.9)/l)+uT*1.1); s+=.75*sin(p.y/l*5.6+p.x/l*.7+3.4*ns(p*vec2(.8,1.2)/l+7.)-uT*1.4); return s/1.75; }
-float loz(vec3 w,float d){ float l=.05+.0135*d; vec2 p=vec2(w.x/l,-log(l)/.0135); p.x+=1.3*ns(p*.35)+uT*.12; p.y+=.9*ns(p*vec2(.3,.2)+9.)-uT*.10;
+float loz(vec3 w,float d){ float e=max(d,4.); float l=.05+.0135*e; vec2 p=vec2(w.x/l,-log(l)/.0135+(e-d)/l); p.x+=1.3*ns(p*.35)+uT*.12; p.y+=.9*ns(p*vec2(.3,.2)+9.)-uT*.10;
  float a=ns(p*vec2(.42,.74)),b=ns(p*vec2(.21,.30)+31.); return clamp((a*.78+b*.22-.5)*2.5+.5,0.,1.); }
-vec3 water(vec3 w,float s,float rnd,float lod){ vec4 q=uRP*vec4(w.x,0.,w.z,1.); vec2 u=q.xy/q.w*.5+.5; float d=-w.z, z=loz(w,d)+(rnd-.5)*.10;
+vec3 dash(vec3 w,float rnd,float k){ vec4 q=uRP*vec4(w.x,0.,w.z,1.); vec2 u=clamp(q.xy/q.w*.5+.5,.003,.997); vec3 r=textureLod(tR,u,3.5).rgb; float L=dot(r,vec3(.3,.59,.11));
+ float sky=smoothstep(.0,.12,r.b-r.r*.86); vec3 dk=k<.58?vec3(.085,.14,.135):k<.8?vec3(.15,.27,.32):vec3(.25,.42,.52); dk=mix(vec3(.17,.20,.10),dk,max(sky,step(.6,k)));
+ vec3 lt=k<.45?vec3(.56,.72,.80):k<.72?vec3(.84,.86,.79):k<.88?vec3(.40,.58,.70):vec3(.62,.58,.28);
+ return mix(lt,dk,step(.36+.08*(rnd-.5),L))*(.95+.1*rnd); }
+vec3 water(vec3 w,float s,float rnd,float lod){ vec4 q=uRP*vec4(w.x,0.,w.z,1.); vec2 u=q.xy/q.w*.5+.5; float d=max(-w.z,4.), z=mix(.5,loz(w,-w.z),.62)+(rnd-.5)*.10;
  float amp=mix(.045,.012,smoothstep(12.,60.,d)); u.y-=(z-.4)*amp*1.5; u.x+=(z-.5)*.010;
  vec3 r=textureLod(tR,clamp(u,.003,.997),lod).rgb; float L=dot(r,vec3(.3,.59,.11)), near=smoothstep(26.,4.5,d), sky=smoothstep(.0,.12,r.b-r.r*.86);
  vec3 c=mix(r,r*vec3(.77,.90,.985),near*sky);
@@ -200,12 +205,19 @@ vec3 water(vec3 w,float s,float rnd,float lod){ vec4 q=uRP*vec4(w.x,0.,w.z,1.); 
  c=mix(c,mix(c*.8,lt,.88),light*on*.85); c=mix(c,lt,br*sky*smoothstep(.66,.74,z)*.7);
  c=mix(c,mix(vec3(.09,.13,.115),c,.62),(1.-br)*(1.-light));
  float far=smoothstep(26.,60.,d); float bar=ns(vec2(w.x*.035,log(d)*17.))+(rnd-.5)*.28; vec3 blue=bar<.40?vec3(.22,.46,.64):bar<.52?vec3(.42,.60,.70):vec3(.76,.78,.73); return mix(c,blue,far*.86*step(.14,h21(vec2(rnd,floor(d))))); }`;
-{ const g = new THREE.PlaneGeometry(400, 125).rotateX(-1.5708).translate(0, 0, -63.5); const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: W, vertexShader: 'varying vec3 vW; void main(){vW=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
+{ const g = new THREE.PlaneGeometry(400, 138, 1, 1).rotateX(-1.5708).translate(0, 0, -57); const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: W, vertexShader: 'varying vec3 vW; void main(){vW=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
     fragmentShader: `varying vec3 vW; ${WAVE} void main(){ float s=slope(vW,-vW.z); gl_FragColor=vec4(water(vW,s,.5,2.)*.93,.3);}` })); m.name = 'water'; m.frustumCulled = false; scene.add(m);
   const K = { p: [], d: [], n: [], s: [], c: [] };
-  for (let i = 0; i < 34000; i++) { const py = 379 + 720 * R() ** 1.25, px = rr(-330, 1730), z = py - HZ, d = gd(py), big = R() < .12 ? 1.6 : 1, L = (7 + z * .072) * rr(.5, 1.6) * big, w = (3 + z * .025) * rr(.65, 1.35) * (big > 1 ? 1.2 : 1);
-    const p = at(px, py, d); K.p.push(p.x, .004 + .02 * R() * d / 60, p.z); K.d.push(1, G() * .09, 0, 0); K.n.push(0, 1, 0); K.s.push(L / F * d, w / F * d, [0, 1, 3, 5, 7, 9, 11, 13, 15][Math.floor(R() * 9)], R()); K.c.push(R(), R(), R()); }
-  const wm = strokesMesh(K, new THREE.ShaderMaterial({ side: 2, uniforms: W, vertexShader: VERT.replace('void main(){', WAVE.replace('uniform float uT;', '') + 'void main(){').replace('vC=iC;', 'float sl=slope(iP,-iP.z)+(iC.x-.5)*.35; vC=water(iP,sl,iC.y,1.5)*(.95+.1*iC.z);').replace('uniform float uT;', 'uniform float uT;'), fragmentShader: FRAG })); wm.name = 'water'; scene.add(wm); }
+  for (let i = 0; i < 56000; i++) { const nr = R() < .31, py = nr ? 1090 : 379 + 720 * R() ** 1.25, z = py - HZ, d = gd(py), big = R() < .12 ? 1.6 : 1, L = (7 + z * .072) * rr(.5, 1.6) * big, w = (3 + z * .025) * rr(.65, 1.35) * (big > 1 ? 1.2 : 1);
+    const wx = .75 * (d + 5) + 2, p = V(rr(-wx, wx), 0, nr ? rr(-4.6, 7) : -d); K.p.push(p.x, .004 + .02 * R() * d / 60, p.z); K.d.push(1, G() * .09, 0, 0); K.n.push(0, 1, 0); K.s.push(L / F * d, w / F * d, [0, 1, 3, 5, 7, 9, 11, 13, 15][Math.floor(R() * 9)], R()); K.c.push(R(), R(), R()); }
+  const wm = strokesMesh(K, new THREE.ShaderMaterial({ side: 2, uniforms: W, vertexShader: VERT.replace('void main(){', WAVE.replace('uniform float uT;', '') + 'void main(){').replace('vC=iC;', 'float sl=slope(iP,-iP.z)+(iC.x-.5)*.35; vC=water(iP,sl,iC.y,1.5)*(.95+.1*iC.z);').replace('uniform float uT;', 'uniform float uT;'), fragmentShader: FRAG })); wm.name = 'water'; scene.add(wm);
+  // the dashes themselves, row behind row, each two or three pulls of one colour that swell and shrink with the ripple
+  const D = { p: [], d: [], n: [], s: [], c: [] };
+  for (let d = 70; d > -6;) { const e = Math.max(d, 4.3), z = EYE * F / e, row = (4.6 + z * .031) * e * e / (EYE * F), stp = (15 + z * .165) / F * e, wx = .75 * (e + 5) + 2;
+    for (let x = -wx + R() * stp; x < wx; x += stp * rr(.75, 1.35)) { if (R() < .22) continue; const k = R(), ph = R(), L = stp * rr(.42, .92), w = (2.6 + z * .0125) / F * e * rr(.75, 1.25), z0 = -d + G() * row * .4, tilt = G() * .05;
+      for (let i = 0, n = 2 + (R() < .5); i < n; i++) { D.p.push(x + (i - n / 2) * L * .16 + G() * L * .08, .03 + .012 * R() + e * .0006, z0 + (i - (n - 1) / 2) * row * .23); D.d.push(1, tilt + G() * .03, 0, 0); D.n.push(0, 1, 0); D.s.push(L * (i == 1 ? 1 : .8), w, [1, 3, 5, 7, 11, 15][Math.floor(R() * 6)], R()); D.c.push(ph, R(), k); } }
+    d -= row; }
+  const dm = strokesMesh(D, new THREE.ShaderMaterial({ side: 2, uniforms: W, vertexShader: VERT.replace('void main(){', WAVE.replace('uniform float uT;', '') + 'void main(){').replace('vC=iC;', 'vC=dash(iP,iC.y,iC.z);').replace('dv*q.x*iS.x+ac*q.y*iS.y', '(dv*q.x*iS.x+ac*q.y*iS.y)*(.80+.32*sin(uT*1.25+iC.x*6.283))'), fragmentShader: FRAG })); dm.name = 'water'; scene.add(dm); }
 
 /* ---------- camera, reflection, varnish ---------- */
 const ren = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: false, powerPreference: 'high-performance' }); ren.outputColorSpace = THREE.LinearSRGBColorSpace; ren.setClearColor(0xb0babc, .4);
@@ -217,14 +229,26 @@ const post = new THREE.ShaderMaterial({ depthTest: false, uniforms: { t: { value
   c=mix(vec3(L),c,1.06); c=(c-.5)*1.05+.5; vec2 q=u-.5; c*=1.-.32*dot(q,q); gl_FragColor=vec4(c,1.);}` });
 const ps = new THREE.Scene(); ps.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post)); ps.children[0].frustumCulled = false;
 const proj = (c, x0, x1, yT, yB) => { const n = .3, k = n / F; c.projectionMatrix.makePerspective((x0 - 700) * k, (x1 - 700) * k, (HZ - yT) * k, (HZ - yB) * k, n, 900); c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); };
-let mx = 0, my = 0, need = 1; const flip = new THREE.Matrix4().makeScale(1, -1, 1);
-function size() { const w = innerWidth, h = innerHeight, s = 2; ren.setPixelRatio(s); ren.setSize(w, h, false); rt?.dispose(); rt = new THREE.WebGLRenderTarget(w * s, h * s, { samples: 0, minFilter: THREE.LinearFilter }); post.uniforms.t.value = rt.texture; post.uniforms.r.value.set(w * s, h * s); need = 1; }
-function draw() { const H = 1000, Wd = H * innerWidth / innerHeight, cx = Q.has('canvas') ? 700 : 712; cam.matrixAutoUpdate = rcam.matrixAutoUpdate = false;
-  cam.matrixWorld.makeTranslation(mx * .9, EYE + my * .3, 0); cam.matrix.copy(cam.matrixWorld); cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); proj(cam, cx - Wd / 2, cx + Wd / 2, 28, 1028); cam.matrixWorldAutoUpdate = false;
+let mx = 0, my = 0, need = 1, scale = 2, gx = 0, gy = EYE, gz = 0, calm = 1; const flip = new THREE.Matrix4().makeScale(1, -1, 1);
+function size() { const w = innerWidth, h = innerHeight, s = scale; ren.setPixelRatio(s); ren.setSize(w, h, false); rt?.dispose(); rt = new THREE.WebGLRenderTarget(w * s, h * s, { samples: 0, minFilter: THREE.LinearFilter }); post.uniforms.t.value = rt.texture; post.uniforms.r.value.set(w * s, h * s); need = 1; }
+function draw() { const H = 1000, Wd = H * innerWidth / innerHeight, cx = 712; cam.matrixAutoUpdate = rcam.matrixAutoUpdate = false;
+  cam.matrixWorld.makeTranslation(gx + mx * .7 * calm, gy + my * .2 * calm, gz); cam.matrix.copy(cam.matrixWorld); cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); proj(cam, cx - Wd / 2, cx + Wd / 2, 28, 1028); cam.matrixWorldAutoUpdate = false;
   rcam.matrixWorldAutoUpdate = false; rcam.matrixWorldInverse.multiplyMatrices(cam.matrixWorldInverse, flip); rcam.matrixWorld.copy(rcam.matrixWorldInverse).invert(); proj(rcam, -500, 1900, 345, 1900);
   RP.multiplyMatrices(rcam.projectionMatrix, cam.matrixWorldInverse);
   const wat = scene.children.filter(o => o.name === 'water'); wat.forEach(o => o.visible = false); U.uClip.value = 0; ren.setRenderTarget(refl); ren.clear(); ren.render(scene, rcam);
   wat.forEach(o => o.visible = true); U.uClip.value = -99; ren.setRenderTarget(rt); ren.clear(); ren.render(scene, cam); ren.setRenderTarget(null); ren.render(ps, cam); }
 addEventListener('resize', size); addEventListener('pointermove', e => { mx = e.clientX / innerWidth * 2 - 1; my = 1 - e.clientY / innerHeight * 2; need = 1; });
-size(); const t0 = performance.now(); (function loop() { requestAnimationFrame(loop); if (LIVE) { U.uT.value = (performance.now() - t0) / 1000; need = 1; } if (need) { need = 0; draw(); window.__ready = true; } })();
-window.__info = () => ({ strokes: S.p.length / 3, ...ren.info.render });
+/* twenty seconds: from out on the river to the exact spot where he stood, then the canvas itself */
+const RIDE = 20, still = Q.has('still') || matchMedia('(prefers-reduced-motion: reduce)').matches, pic = document.getElementById('pic'), cap = document.getElementById('cap'), veil = document.getElementById('veil');
+const ease = t => t * t * t * (t * (t * 6 - 15) + 10), sm = (a, b, x) => { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+function placePicture(k) { const h = innerHeight, u = h / 1000, W0 = 1400 * u, H0 = 1058 * u, x0 = innerWidth / 2 - 712 * u, y0 = -28 * u, fit = Math.min(.84 * h / H0, .9 * innerWidth / W0), z = mix(1, fit, k);
+  pic.style.width = W0 + 'px'; pic.style.height = H0 + 'px'; pic.style.transform = `translate(${mix(x0, (innerWidth - W0 * fit) / 2, k)}px,${mix(y0, (h - H0 * fit) * .42, k)}px) scale(${z})`; }
+function pose(t) { const p = cl(t / RIDE), e = mix(p, ease(p), .72), q = 1 - e; gx = -1.5 * q - .25 * Math.sin(p * 3.1416); gz = 5 * q; gy = EYE - .28 * q + .025 * Math.sin(t * 1.1) * (1 - sm(.8, 1, p)); calm = 1 - sm(.7, .97, p); U.uT.value = t;
+  veil.style.opacity = 1 - sm(0, 2, t) + sm(RIDE + 5.5, RIDE + 8.5, t); pic.style.opacity = sm(RIDE + .4, RIDE + 3.6, t); placePicture(sm(RIDE + 5.5, RIDE + 10, t)); cap.style.opacity = sm(RIDE + 9, RIDE + 11, t); }
+size(); let start = performance.now(), last = start, slow = 0; const fixed = Q.has('t') ? +Q.get('t') : null;
+document.addEventListener('click', () => { if ((performance.now() - start) / 1000 > RIDE + 9) start = performance.now(); });
+(function loop() { requestAnimationFrame(loop); const now = performance.now(), dt = now - last; last = now;
+  if (still) { veil.style.opacity = 0; if (LIVE) { U.uT.value = (now - start) / 1000; need = 1; } } else { const t = fixed ?? (now - start) / 1000; pose(t); need = t < RIDE + 9 || fixed !== null;
+    if (t > 1 && t < RIDE) { slow = slow * .95 + (dt > 42 ? .05 : 0); if (slow > .5 && scale > 1) { scale = Math.max(1, scale - .35); slow = 0; size(); } } }
+  if (need) { need = 0; draw(); window.__ready = true; } })();
+window.__info = () => ({ strokes: S.p.length / 3, scale, gz });
