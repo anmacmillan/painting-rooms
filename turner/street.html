@@ -472,7 +472,7 @@ function update(dt) {
     meG.visible = true;
     let turn = (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') || keys.has('KeyQ') ? 1 : 0) + stick.dx, go = (keys.has('ArrowUp') || keys.has('KeyW') || keys.has('KeyZ') ? 1 : 0) - (keys.has('ArrowDown') || keys.has('KeyS') ? 0.5 : 0) - stick.dy;
     turn = clamp(turn, -1, 1); go = clamp(go, -0.5, 1); if (state !== 'play') { turn = 0; go = 0; }
-    me.yaw += turn * 2.3 * dt * (me.air ? 0.6 : 1);
+    me.yaw += turn * 2.3 * dt * (me.air ? 0.6 : 1); if (go > .3 && Math.abs(turn) < .5) { const want = onTrain ? Math.atan2(-me.x, 6) : Math.atan2(3.2 - me.x, 7); me.yaw += Math.atan2(Math.sin(want - me.yaw), Math.cos(want - me.yaw)) * Math.min(1, dt * 3.4); }      /* hold forward and the line of the train carries her */
     const fx = Math.sin(me.yaw), fz = -Math.cos(me.yaw), top = onTrain ? 7.6 : 9.6;
     me.speed += (go * top - me.speed) * Math.min(1, dt * (me.air ? 0.8 : 3.6));
     let nx = me.x + fx * me.speed * dt, nz = me.z + fz * me.speed * dt, f;

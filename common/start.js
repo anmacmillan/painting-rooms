@@ -4,13 +4,18 @@
   const b = document.getElementById('start') || document.getElementById('go'); if (!b || b.disabled) return;
   const label = b.textContent, t0 = performance.now(), add = b.addEventListener.bind(b); let ready = false, need = 40, shown = 0;
   const key = location.pathname.split('/').filter(Boolean).slice(-2).find(p => !p.includes('.')) || '';
-  const css = document.createElement('style'); css.textContent = `.srWait{position:relative;overflow:hidden;filter:saturate(.35) brightness(.8);cursor:progress!important;animation:none!important}.srWait::after{content:"";position:absolute;left:0;bottom:0;height:6px;width:var(--p,4%);background:#ffe08a;transition:width .4s}.srGo{animation:srGo .9s ease-in-out 3}@keyframes srGo{50%{transform:scale(1.09)}}`; document.head.append(css);
+  const css = document.createElement('style'); css.textContent = `.srWait{position:relative;overflow:hidden;filter:saturate(.35) brightness(.8);cursor:progress!important;animation:none!important}.srWait::after{content:"";position:absolute;left:0;bottom:0;height:6px;width:var(--p,4%);background:#ffe08a;transition:width .4s}.srGo{animation:srGo .9s ease-in-out 3}@keyframes srGo{50%{transform:scale(1.09)}}`; css.textContent += '.screen.hidden,.screen.hidden *{pointer-events:none!important}';      /* an end card waiting unseen must never catch a tap meant for the button */ document.head.append(css);
   b.style.minWidth = b.offsetWidth + 'px'; b.classList.add('srWait'); b.setAttribute('aria-busy', 'true'); b.textContent = 'Loading';
   fetch(new URL('../offline.json', location.href)).then(r => r.json()).then(o => { if (o.levels[key]) need = o.levels[key].length; }).catch(() => {});
   const tick = setInterval(() => { shown = Math.max(shown, Math.min(.96, performance.getEntriesByType('resource').length / (need + 12))); b.style.setProperty('--p', Math.round(shown * 100) + '%'); if (performance.now() - t0 > 45000) fail(); }, 300);
   const go = () => { if (ready) return; ready = true; clearInterval(tick); b.classList.remove('srWait'); b.classList.add('srGo'); b.removeAttribute('aria-busy'); b.textContent = label; };
   const fail = () => { if (ready) return; ready = true; clearInterval(tick); b.classList.remove('srWait'); b.textContent = 'Try again'; add('click', () => location.reload()); };
   b.addEventListener = (type, fn, o) => { add(type, fn, o); if (type === 'click') setTimeout(go, 0); };
+  // a finger anywhere on the title is as good as one on the button
+  const box = b.closest('.screen, #title, #card') || b.parentElement; let down = null, sent = 0;
+  const plain = e => ready && b.isConnected && box.contains(e.target) && !e.target.closest('button, a, input, summary, details, label, select') && !b.closest('.hidden') && +getComputedStyle(box).opacity > .6 && b.offsetParent !== null;
+  addEventListener('pointerdown', e => { down = plain(e) ? [e.clientX, e.clientY] : null; }, true);
+  addEventListener('pointerup', e => { if (down && plain(e) && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 24 && performance.now() - sent > 1500) { sent = performance.now(); b.click(); } down = null; }, true);
   let oc = null; Object.defineProperty(b, 'onclick', { configurable: true, get: () => oc, set: f => { if (oc) b.removeEventListener('click', oc); oc = f; if (f) { add('click', f); setTimeout(go, 0); } } });
   addEventListener('error', e => { if (e.target && e.target.tagName === 'SCRIPT') fail(); }, true);
 })();
