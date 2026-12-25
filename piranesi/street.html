@@ -52,6 +52,8 @@
 
 <script src="../common/start.js"></script>
 <script src="../common/sound.js"></script>
+<script src="../common/run.js"></script>
+<script src="../common/lead.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import { makeFigures } from '../common/figure.js';
@@ -290,7 +292,6 @@ function coin(n, x, y, z, key) { const g = new THREE.Group(), mats = [ENG.keepCo
   const c = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.05, 20), mats[0]); c.rotation.x = PI / 2; g.add(c); g.add(new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.03, 6, 22), mats[1]));
   g.userData = { x, z, y, ph: SC.picks.length * 1.7, mats, pop: 0, key }; g.position.set(x, y, z); coinG[n].add(g); SC.picks.push(g); if (key) pieceCoins[key].push(g); return g; }
 const along = (n, a, b, k, key, lift = i => (i % 3 === 2 ? 2.1 : 0.9)) => { for (let i = 0; i < k; i++) { const t = (i + 0.5) / k; coin(n, mix(a[0], b[0], t), mix(a[1], b[1], t) + lift(i), mix(a[2], b[2], t), key); } };
-along(1, [-6, 0, RZ + 12], [6, 0, RZ + 10], 4); along(1, [9, 0, RZ + 7], [12, 0, RZ + 4.5], 2); along(1, [-6, 0, RZ + 5], [-10, 0, RZ + 2], 2); along(1, [-3, 0, RZ - 3], [3, 0, RZ - 5], 3);
 along(2, [0, 0, VZ + 17], [0, 0, VZ + 7], 3); along(2, [-3, 1, VZ + 1], [-3, 7.4, VZ - 10], 4, null, () => 0.9); along(2, [1, 8, VZ - 12.4], [9, 8, VZ - 12.4], 3);
 along(3, [-8, 8, 32], [-1, 8, 32], 3); along(3, [6, 8, 32], [15, 8, 32], 3); for (let i = 0; i < 5; i++) { const t = (i + 0.5) / 5; coin(3, 4.5 + 15.5 * t, hump(t) + (i === 2 ? 2.2 : 0.9), 21.5, 'arch'); }
 along(3, [23.2, 13, 15.5], [23.2, 19.4, 7.4], 4, null, () => 0.9); for (const x of [17.5, 13.5, 8.5, 6, 3.3]) coin(3, x, 20 + (x === 13.5 || x === 3.3 ? 2.2 : 0.9), 4, 'timber');
@@ -351,27 +352,28 @@ function tableau(dt) {
   const T = TABS[tab], last = !!T.last; tabT += dt; if (window.__road.dbg.hold) tabT = Math.min(tabT, 3.4); const k = Math.min(1, dt * 2.4);
   me.x += (T.stand[0] - me.x) * k; me.z += (T.stand[1] - me.z) * k; turnTo(T.stand[2], k); if (tab === 2) bridgeA += (A_UP - bridgeA) * Math.min(1, dt * 0.8);
   if (tabT > 2.6 && !$('plate').classList.contains('show') && tabT < 3.5) { plate(T.id, T.title, T.line, T.asp); [1, 3, 4, 6, 8].forEach((n, i) => SND.bell(n, 0.06, i * 0.22)); }
-  if (tabT > 4.0 && (last || tabT < 8.2)) $('melt').classList.add('show');
-  if (!last && tabT > 8.2) { $('melt').classList.remove('show'); $('plate').classList.remove('show'); }
-  if (!last && tabT > 10.4) { state = 'play'; const id = tab; tab = -1; meG.userData.hd.rotation.x = 0; if (id === 0) tell('Too vast and too tangled to be a real place. He built it out of the Rome he knew.', 6); if (id === 1) { tell('That is how he etched it about 1750: pale and quick. Ten years on he took the plate up again. So shall you.', 8); } }
-  if (last && tabT > 15) { state = 'done'; SC.finish(); $('plate').classList.remove('show'); $('end').classList.remove('hidden'); $('melt').classList.remove('show'); $('goal').style.display = 'none'; }
+  if (!last && tabT > 1.6 && tabT < 6.4 && RUN.tap()) tabT = 6.4;      /* a tap puts the picture away */
+  if (tabT > 3.0 && (last || tabT < 6.4)) $('melt').classList.add('show');
+  if (!last && tabT > 6.4) { $('melt').classList.remove('show'); $('plate').classList.remove('show'); }
+  if (!last && tabT > 7.6) { state = 'play'; const id = tab; tab = -1; meG.userData.hd.rotation.x = 0; if (id === 0) tell('Too vast and too tangled to be a real place. He built it out of the Rome he knew.', 6); if (id === 1) { tell('That is how he etched it about 1750: pale and quick. Ten years on he took the plate up again. So shall you.', 8); } }
+  if (last && tabT > 10) { state = 'done'; SC.finish(); $('plate').classList.remove('show'); $('end').classList.remove('hidden'); $('melt').classList.remove('show'); $('goal').style.display = 'none'; }
 }
 
 /* ================= what to do next, in plain words at the foot of the screen (the game's own) ================= */
 function goal() {
   if (state !== 'play') return etch ? 'Watch: your drawing is bitten into the plate' : null;
-  if (act === 1) return drawn.size < 3 ? `Run up to each sparkle and draw what you find (${drawn.size} of 3 drawn)` : 'You have all three. Now go in under the great arch, into the dark';
-  if (act === 2) return me.y < 7.5 ? 'Climb the bright stair at the back of the vault' : 'Along the gallery to the dark doorway on the right';
+  if (act === 1) return drawn.size < 3 ? `Three things to draw: ${drawn.size} of 3` : 'Now in, under the great arch, into the dark';
+  if (act === 2) return me.y < 7.5 ? 'Up the bright stair' : 'Through the dark doorway';
   const near = k => !built.has(k) && Math.hypot(me.x - marks[k].x, me.z - marks[k].z) < 7 && Math.abs(me.y - marks[k].y) < 1.5;
-  if (near('arch')) return 'The way stops here. Stand on the copper plate and LEAP to draw in your Roman arch';
-  if (near('timber')) return 'Nothing but air. Stand on the copper plate and LEAP to draw in your timbers';
-  if (near('stair')) return 'No way up. Stand on the copper plate and LEAP to draw in your Roman stair';
-  if (!built.has('arch')) return me.y < 9 ? 'Find a way up to the door in the round tower: start with the ramp in the middle of the gallery' : 'Go to the end of the pier head';
-  if (!built.has('timber')) return me.x < 19.5 ? 'Cross your arch. Mind the swinging hook' : 'Climb the long stair. Leap the stone balls that roll down it';
-  if (!built.has('stair')) return 'Cross the timbers to the great pier. Leap the missing planks';
-  if (me.y < YT - 0.6) return 'Wind up the stair, round and round the pier';
-  if (!segBridge.on) return 'Run round the capstan to let the drawbridge down';
-  return 'Over the drawbridge to the door in the tower';
+  if (near('arch')) return 'No bridge? Draw one!';
+  if (near('timber')) return 'Nothing but air. Draw your timbers!';
+  if (near('stair')) return 'No way up. Draw your stair!';
+  if (!built.has('arch')) return me.y < 9 ? 'Up the ramp in the middle' : 'Go to the end of the pier head';
+  if (!built.has('timber')) return me.x < 19.5 ? 'Cross your arch. Mind the swinging hook' : 'Leap the rolling stone balls!';
+  if (!built.has('stair')) return 'Across the timbers! Mind the gaps';
+  if (!segBridge.on && me.y < YT - 0.6) return 'Round and round, up the pier';
+  if (!segBridge.on) return 'Run round and round to lower the drawbridge!';
+  return 'Over the drawbridge!';
 }
 
 /* ================= play ================= */
@@ -380,11 +382,11 @@ function update(dt) {
   time += dt; actT += dt; if (tipT && time > tipT) { $('tip').classList.add('hidden'); tipT = 0; }
   let turn = (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') || keys.has('KeyQ') ? 1 : 0) + stick.dx, go = (keys.has('ArrowUp') || keys.has('KeyW') || keys.has('KeyZ') ? 1 : 0) - (keys.has('ArrowDown') || keys.has('KeyS') ? 1 : 0) - stick.dy;
   turn = clamp(turn, -1, 1); go = clamp(go, -1, 1); const playing = state === 'play'; if (!playing) { turn = 0; go = 0; }
-  const jump = (keys.has('Space') || touch.jump) && playing;
+  const gapNear = act === 3 && playing && built.has('timber') && Math.abs(me.y - 20) < 0.5 && Math.abs(me.z - 4) < 1.8 && Math.sin(me.yaw) < -0.5 && gaps.some(g => me.x > g.x1 && me.x < g.x1 + 0.9), jump = (keys.has('Space') || touch.jump || gapNear) && playing;      /* she leaps the missing planks by herself */
   if (state === 'title') { meG.visible = false; }
   else {
-    meG.visible = true; go = Math.max(go, -0.5); me.yaw += turn * 2.3 * dt * (me.air ? 0.6 : 1);
-    const fx = Math.sin(me.yaw), fz = -Math.cos(me.yaw), ahead = floorAt(me.x + fx * 1.2, me.z + fz * 1.2, me.y, me.air), slope = ahead === null ? 0 : (ahead - me.y) / 1.2, top = 8.2 * (slope > 0.15 ? 0.78 : slope < -0.15 ? 1.12 : 1);
+    meG.visible = true; go = Math.max(go, -0.5); const goalAt = playing ? nextPlace() : null, ld = LD.step(me, goalAt, turn, go, dt); me.yaw += turn * 2.3 * dt * (me.air ? 0.6 : 1) + ld.yaw;
+    const fx = Math.sin(me.yaw), fz = -Math.cos(me.yaw), ahead = floorAt(me.x + fx * 1.2, me.z + fz * 1.2, me.y, me.air), slope = ahead === null ? 0 : (ahead - me.y) / 1.2, top = 11 * ld.k * (slope > 0.15 ? 0.78 : slope < -0.15 ? 1.12 : 1);
     me.speed += (go * top - me.speed) * Math.min(1, dt * (me.air ? 0.8 : 3.2));
     let nx = me.x + fx * me.speed * dt, nz = me.z + fz * me.speed * dt;
     if (blocked(nx, nz, me.y, me.air)) { const mx = nx - me.x, mz = nz - me.z; let ok = false;
@@ -403,12 +405,27 @@ function update(dt) {
   }
   for (const g of SC.picks) if (g.userData.hide) g.visible = false;
   for (const n of [1, 2, 3]) coinG[n].visible = state !== 'tab' && state !== 'done';
-  cameraAndLight(dt);
+  cameraAndLight(dt); { const g = state === 'play' ? nextPlace() : null; LD.mark(camera, g ? markAt.set(g.x, g.y ?? me.y + 2.4, g.z) : null); }
   if (bubbleG) { if (time > bubbleT) { bubble.classList.remove('show'); bubbleG = null; } else { const v = new V3(); bubbleG.getWorldPosition(v); v.y += 1.95 * bubbleG.scale.y; v.project(camera); bubble.style.left = clamp((v.x * 0.5 + 0.5) * innerWidth, 160, innerWidth - 160) + 'px'; bubble.style.top = Math.max(70, (-v.y * 0.5 + 0.5) * innerHeight) + 'px'; bubble.classList.toggle('show', v.z < 1); } }
   { const g = goal(), el = $('goal'); el.style.display = g ? 'block' : 'none'; if (g && el.textContent !== '➜ ' + g) el.textContent = '➜ ' + g; }
   ENG.uniforms.uFog.value.set(scene.fog.near, scene.fog.far); shade += (shadeWant - shade) * Math.min(1, dt * 5); ENG.uniforms.uShade.value = shade; ENG.uniforms.uState.value += (stateWant - ENG.uniforms.uState.value) * Math.min(1, dt * 0.9); ENG.uniforms.uGain.value = act === 1 ? 1 : mix(0.92, 1.1, ENG.uniforms.uState.value);
   SND.update(0.25 + 0.3 * Math.min(1, Math.abs(me.speed) / 10), clamp((act === 3 ? 0.25 + me.y / 90 : act === 2 ? 0.2 : 0.05) + (me.air ? 0.15 : 0), 0, 1));
 }
+const LD = LEAD(), markAt = new THREE.Vector3();
+// the way through, one place at a time
+function nextPlace() {
+  if (act === 1) { const S = SPOTS.filter(s => !drawn.has(s.id)).sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))[0]; return S ? { x: S.x, z: S.z, y: 3 } : { x: 0, z: RZ - 14.5, y: 3 }; }
+  if (act === 2) return me.y < 0.3 && me.z > VZ + 3.4 ? Math.abs(me.x + 3) > 0.8 ? { x: -3, z: VZ + 5 } : { x: -3, z: VZ } : me.y < 7.6 || me.z > VZ - 11.6 ? { x: -3, z: VZ - 12.6 } : { x: 12.6, z: VZ - 12.4 };
+  const M = k => ({ x: marks[k].x, z: marks[k].z, y: marks[k].y + 1.8 });
+  if (me.y < 11.3 && me.x < 6 && me.z > 24) return me.z > 30.6 && Math.abs(me.x - 2) > 0.6 ? { x: 2, z: 32 } : { x: 2, z: 22 };
+  if (me.y < 11.3 && me.z > 28) return { x: 2, z: 32 };
+  if (!built.has('arch')) return M('arch');
+  if (me.y < 19.6 && me.x > 0 && me.z > 5) return me.x < 22.6 && me.z > 18 ? { x: 23.2, z: 21.5 } : { x: 23.2, z: me.z > 17 ? 15 : 4 };
+  if (!built.has('timber')) return M('timber');
+  if (!built.has('stair')) return me.x > 21.2 && Math.abs(me.z - 4) > 0.7 ? { x: 21.6, z: 4 } : M('stair');
+  if (!segBridge.on && me.y < YT - 0.35) { let bi = 0, bd = 1e9; for (let i = 0; i <= 62; i++) { const p = spiral(i / 62), d = Math.hypot(p[0] - me.x, (p[1] - me.y) * 2, p[2] - me.z); if (d < bd) { bd = d; bi = i; } } if (bi >= 60) return { x: PC[0], z: PC[1] }; const p = spiral(Math.min(1, (bi + 3) / 62)); return { x: p[0], z: p[2] }; }
+  if (!segBridge.on) { const a = Math.atan2(me.z - PC[1], me.x - PC[0]) + 0.75; return { x: PC[0] + 3.2 * Math.cos(a), z: PC[1] + 3.2 * Math.sin(a) }; }
+  return me.x < -3.6 ? Math.abs(me.z - 8) > 0.8 && me.x < -4.4 && Math.hypot(me.x - PC[0], me.z - PC[1]) < 2.4 ? { x: me.x + 1, z: me.z + (me.z < PC[1] ? -1 : 1) } : { x: -3, z: 8 } : { x: 9, z: 8.2 }; }
 const nearMark = () => act === 3 && ['arch', 'timber', 'stair'].some(k => !built.has(k) && Math.hypot(me.x - marks[k].x, me.z - marks[k].z) < 2.0 && Math.abs(me.y - marks[k].y) < 1);
 const glint = new THREE.Group(); for (let i = 0; i < 4; i++) { const r = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.035), new THREE.MeshBasicMaterial({ color: INK, side: THREE.DoubleSide })); r.rotation.z = i * PI / 4; glint.add(r); } scene.add(glint);
 const glints = [0, 1, 2].map(() => { const g = glint.clone(); scene.add(g); return g; }); glint.visible = false;
@@ -429,7 +446,7 @@ function vault(dt, playing) {
   if (me.x > 11.4 && me.y > 7) { state = 'drop'; shadeWant = 1; SND.whoosh(0.14); setTimeout(() => { setAct(3); state = 'play'; shadeWant = 0; tell('“…enormous subterranean vaults with stairs and mighty machines.” And you, one of the tiny figures in it.', 7); }, 1100); }
 }
 const ETCH = { arch: { cam: [9, 19, 43], look: [11.5, 7.5, 21.5], t: 'Your Roman arch, bitten into the copper: but many times the size. See how small that makes you.', lab: 'the arch, far bigger' }, timber: { cam: [25, 29, 24], look: [8, 14, 4], t: 'Your masons’ timbers, piled into a bridge as high as a church tower. He added this one in 1761.', lab: 'the timbers, far bigger' }, stair: { cam: [-2, 23, 41], look: [-8, 23.5, 10], t: 'Your temple steps, wound round a pier that no builder could raise. Darker now, and more tangled.', lab: 'the stair, far bigger' } };
-function etching(dt) { etchT += dt; const k = clamp((etchT - 0.9) / 3.2, 0, 1); reveal(PIECE[etch], k); sheet(etch, 1, ETCH[etch].lab); if (k > 0 && k < 1 && Math.floor(etchT * 8) !== Math.floor((etchT - dt) * 8)) scratch();
+function etching(dt) { etchT += dt * (etchT > 4.2 ? 2 : 1.35); if (etchT > 1.2 && RUN.tap()) etchT = Math.max(etchT, 4.1); const k = clamp((etchT - 0.9) / 3.2, 0, 1); reveal(PIECE[etch], k); sheet(etch, 1, ETCH[etch].lab); if (k > 0 && k < 1 && Math.floor(etchT * 8) !== Math.floor((etchT - dt) * 8)) scratch();
   if (etchT > 5.6) { setPiece(etch, true); SC.gain(40, 'Drawn in!', 3); echo(0.12); state = 'play'; etch = null; $('sketch').classList.remove('show'); } }
 function hall(dt, playing, jump) {
   glints.forEach((g, i) => { const k = ['arch', 'timber', 'stair'][i], on = !built.has(k) && state !== 'tab' && state !== 'done'; g.visible = on; if (on) { g.position.set(marks[k].x, marks[k].y + 1.6 + 0.2 * Math.sin(time * 2 + i), marks[k].z); g.quaternion.copy(camera.quaternion); g.rotateZ(time * 0.9); g.scale.setScalar(1.6 + 0.8 * Math.abs(Math.sin(time * 2.6 + i))); } });
@@ -444,7 +461,7 @@ function hall(dt, playing, jump) {
   if (!playing) return;
   if (!seen.has(1) && me.x > -9) startTab(1);
   if (me.y > 11 && me.y < 14 && me.x > 6 && first('archOn')) tell('From the gallery it looked a step away. It is a long walk, for someone your size.', 6);
-  for (const k of ['arch', 'timber', 'stair']) if (!built.has(k) && Math.hypot(me.x - marks[k].x, me.z - marks[k].z) < 2.0 && Math.abs(me.y - marks[k].y) < 1 && jump && !me.air) { state = 'etch'; etch = k; etchT = 0; me.speed = 0; tell(ETCH[k].t, 7.5); stateWant = STATES[built.size + 1]; SND.whoosh(0.1); }
+  for (const k of ['arch', 'timber', 'stair']) if (!built.has(k) && Math.hypot(me.x - marks[k].x, me.z - marks[k].z) < 2.0 && Math.abs(me.y - marks[k].y) < 1 && !me.air) { state = 'etch'; etch = k; etchT = 0; me.speed = 0; tell(ETCH[k].t, 7.5); stateWant = STATES[built.size + 1]; SND.whoosh(0.1); }
   /* missing planks on the timber bridge: leap them */
   if (built.has('timber') && Math.abs(me.y - 20) < 2.6 && Math.abs(me.z - 4) < 1.8) for (const g of gaps) { const inside = me.x > g.x0 + 0.15 && me.x < g.x1 - 0.15; if (inside && !me.air && Math.abs(me.y - 20) < 0.3) { me.x = g.x1 + 2.4; me.speed = 0; shake = 0.1; g.over = false; SC.lose(10, 'Mind the gap! Take a run and leap the missing planks.'); }      /* set back far enough for a run-up */ else if (inside && me.air) g.over = true; else if (g.over && me.x < g.x0 && !me.air) { g.over = false; if (first('gap' + g.x0)) SC.gain(25, 'Leapt the gap!', 2); } }
   if (built.has('stair') && me.y > 23 && first('dq')) tell('“Creeping along the sides of the walls, you perceived a staircase; and upon it, groping his way upwards, was Piranesi himself.”  Thomas De Quincey, 1821', 9);

@@ -2,7 +2,7 @@
    Pliny is quoted in J. B. Firth's translation of 1900 as given at attalus.org (research/texts/pliny_6_16_en.txt, pliny_6_20_en.txt); Vitruvius in M. H. Morgan's of 1914. */
 const PLINY = 'Pliny the Younger, who watched from Misenum, across the bay';
 export const W = {
-  dryTime: 165,      /* seconds of play before this morning's plaster dries (ours: tuned to the shortened 360 m run) */
+  dryTime: 60,      /* seconds of play before this morning's plaster dries (ours: tuned to the shortened 360 m run) */
   room: { at: [66.2, -136.8], turn: 0, photoCam: { pos: [-2.75, 1.5, 2.45], look: [1.3, 1.05, -2.2], fov: 62 } },
   /* the two counter pickups on the way home (Red comes from Terentius Neo's door at s = 26 m, making 3 colours in all) */
   picks: [
@@ -37,7 +37,7 @@ export const W = {
     wetLine: 'Still wet! Good girl. The black first, for the outline.', dryLine: 'Too late: it has dried. Colour will not hold on dry plaster. It must be cut out and laid again.', quakeLine: 'The roof! Stones on the roof!', leaveLine: 'Put the pots down. Leave the wall. Out, all of us.' },
   /* The eruption sequence from Pliny 6.16 and 6.20 (Firth 1900). Beat 0 turns the view to the mountain; beats 1-3 appear live as she runs home so she never loses her bearings. */
   beats: [
-    { e: 0, secs: 5.8, tilt: 28, fov: 72, title: 'About the seventh hour', line: PLINY, quote: '“In likeness and form it more closely resembled a pine-tree than anything else, for what corresponded to the trunk was of great length and height, and then spread out into a number of branches.”' },
+    { e: 0, secs: 4.4, tilt: 28, fov: 72, title: 'About the seventh hour', line: PLINY, quote: '“In likeness and form it more closely resembled a pine-tree than anything else, for what corresponded to the trunk was of great length and height, and then spread out into a number of branches.”' },
     { e: 1.35, secs: 5.5, live: true, title: 'The cloud comes over the town', line: PLINY, quote: '“At times it looked white, and at other times dirty and spotted, according to the quantity of earth and cinders that were shot up.”' },
     { e: 2.05, secs: 5.5, live: true, title: 'Pumice', line: 'Pliny, of his uncle’s ships crossing the bay towards the mountain', quote: '“Ashes were beginning to fall … hotter and in thicker showers as they approached more nearly, with pumice-stones and black flints, charred and cracked by the heat of the flames.”' },
     { e: 2.85, secs: 5.5, live: true, title: 'Night at midday', line: 'Pliny, on the road out of Misenum the next morning', quote: '“The blackness of night overtook us, not that of a moonless or cloudy night, but the blackness of pent-up places which never see the light.”' },

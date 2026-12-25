@@ -151,6 +151,7 @@
 <canvas id="cv"></canvas>
 <div id="stick"><i></i></div>
 <div id="goal" class="hidden"></div>
+<div id="pts" style="position:fixed;right:18px;top:62px;z-index:7;text-align:right;color:#ffe08a;font:700 clamp(28px,4.4vw,46px)/1 'Iowan Old Style',Palatino,Georgia,serif;text-shadow:0 2px 6px #000a;pointer-events:none"><span id="ptN"></span><div id="ptC" style="font-size:.6em;color:#fff;margin-top:.2em"></div></div>
 <div id="tip" class="hidden"></div>
 <img id="melt" src="images/adele.jpg" alt="">
 <div id="plate"></div>
@@ -160,7 +161,7 @@
   <img src="images/kiss.jpg" alt="The Kiss by Gustav Klimt, 1908–09, Belvedere, Vienna">
   <div class="words">
     <h1>Gold for Herr Klimt</h1>
-    <p class="story">You are gliding through Gustav Klimt’s world of flat gold: steer through his curling spirals, gather the flowers and circles for your cloak while rectangles dress your partner, and meet on the flowered cliff.</p>
+    <p class="story">Steer to gather the gold. Tap to leap. Miss none and you fly! All you catch is what you both will wear.</p>
     <p class="sub">Vienna, 1908 · after Gustav Klimt</p>
     <button class="go" id="start">Glide into the gold</button>
   </div>
@@ -168,7 +169,8 @@
 
 <div id="end" class="screen hidden">
   <img src="images/kiss.jpg" alt="The Kiss by Gustav Klimt, 1908–09, Belvedere, Vienna">
-  <h2>The Kiss (1908–09) — Flat Gold and Living Faces</h2>
+  <p id="fin" style="font-size:1.5em;color:#ffe08a;text-align:center"></p>
+  <h2>The Kiss (1908–09): flat gold and living faces</h2>
   <h3>Why flat gold?</h3>
   <p>In his Golden Period, Gustav Klimt (1862–1918) used real gold leaf, silver, platinum, gold dust and fine gold powder bound in oil. As the Belvedere notes, real gold does not fake deep space: it reflects light and celebrates the flatness of the picture plane, making the canvas feel like a precious decorative object. Against those flat metal patterns, Klimt painted faces and hands naturally in oil.</p>
   <h3>Two kinds of pattern</h3>
@@ -190,6 +192,7 @@
 <script type="module">
 import * as THREE from 'three';
 import '../common/home.js';
+import { keepScore } from '../common/keep.js';
 import { clamp, sstep, mix } from '../common/world.js';
 import { makePatterns } from './patterns.js';
 import { makeKlimtSky, makeKlimtFX } from './shader.js';
@@ -265,10 +268,10 @@ const ride = {
   s: 6, u: 0, vu: 0, speed: 12.6, lean: 0,
   goldAmt: 0, circleAmt: 0, rectAmt: 0.14,
   manS: 490, manU: -2.6,
-  picked: 0,
+  picked: 0, y: 0, vy: 0, score: 0, chain: 0, best: 0, t0: 0,
 };
 const keys = new Set();
-const touch = { id: null, x0: 0, dx: 0 };
+const touch = { id: null, x0: 0, dx: 0, t: 0 }; let hopWant = false;
 
 const setGoal = (txt) => {
   const el = $('goal');
@@ -283,6 +286,8 @@ const showPlate = (title, sub) => {
 const hidePlate = () => $('plate').classList.remove('show');
 
 function recordComplete() {
+  const k = keepScore('klimt', ride.score, Math.round((performance.now() - ride.t0) / 1000), ['Adele Bloch-Bauer I', 'The Kiss']); $('fin').innerHTML = `<b>${ride.score}</b> ${k.fresh ? 'best yet' : 'best ' + k.best} · longest chain ${ride.best}`;
+  return;
   try {
     const key = 'paintingRooms.v1';
     const data = JSON.parse(localStorage.getItem(key)) || {};
@@ -296,7 +301,7 @@ function reset() {
   Object.assign(ride, {
     s: 6, u: 0, vu: 0, speed: 12.6, lean: 0,
     goldAmt: 0.04, circleAmt: 0, rectAmt: 0.14,
-    manS: 486, manU: -2.6, picked: 0,
+    manS: 486, manU: -2.6, picked: 0, y: 0, vy: 0, score: 0, chain: 0, best: 0, t0: performance.now(),
   });
   adeleSeen = false; adeleTimer = 0; embraceTimer = 0; platedKiss = false; trailTick = 0;
   womanRobe.paint(0.04, 0);
@@ -323,8 +328,8 @@ function begin() {
   $('end').classList.add('hidden');
   const tip = $('tip');
   tip.textContent = matchMedia('(pointer: coarse)').matches
-    ? 'drag left or right to carve through the gold'
-    : 'left and right arrows to steer · glides by itself';
+    ? 'drag to steer · tap to leap'
+    : 'arrows to steer · space to leap';
   tip.classList.remove('hidden');
   setTimeout(() => tip.classList.add('hidden'), 5200);
 }
@@ -382,13 +387,15 @@ function update(dt) {
     }
 
     const slowK = adeleTimer > 0.8 ? 0.52 : 1.0;
-    const targetSpd = (12.6 + boost * 3.2) * slowK;
+    const targetSpd = (16 + Math.min(8, ride.chain * 0.45) + boost * 2) * slowK;      /* the chain is the engine */
+    if (hopWant && ride.y <= 0) { ride.vy = 10.5; if (SND.whoosh) SND.whoosh(0.05); } hopWant = false;
+    ride.vy -= 24 * dt; ride.y = Math.max(0, ride.y + ride.vy * dt); if (ride.y === 0) ride.vy = 0;
     ride.speed += (targetSpd - ride.speed) * Math.min(1, dt * 4.0);
     ride.s = Math.min(TRACK_LEN - 12, ride.s + ride.speed * dt);
     FX.uniforms.uMotion.value = ride.s;
 
     /* Joyful ski-carve steering: responsive lateral glide with soft magnetic edge cushion */
-    const targetVu = steer * 10.2;
+    const targetVu = steer * 13;
     ride.vu += (targetVu - ride.vu) * Math.min(1, dt * 6.5);
     ride.u += ride.vu * dt;
     /* Soft bank keeps her effortlessly inside the Wiener Werkstaette rails — never stuck */
@@ -400,16 +407,16 @@ function update(dt) {
     /* Act goals & atmospheric sky shift (warm bronze-gold -> deep speckled Kiss ground) */
     const darkTarget = sstep(465, 585, ride.s);
     SKY.uniforms.uDark.value += (darkTarget - SKY.uniforms.uDark.value) * Math.min(1, dt * 2.5);
-    if (ride.s < 250) setGoal('Steer through the curling gold of the Tree of Life');
-    else if (ride.s < 465) setGoal('Glide into Adele’s hall of eyes and gold');
-    else if (ride.s < 855) setGoal('Circles and flowers dress you · rectangles dress him');
+    if (ride.s < 250) setGoal('Gather the gold!');
+    else if (ride.s < 465) setGoal('Adele’s hall of eyes');
+    else if (ride.s < 855) setGoal('Circles for you, rectangles for him');
     else setGoal('Meet him on the flowered cliff');
 
     /* Steady baseline progression ensures even a hands-off ride arrives richly dressed */
-    ride.goldAmt = Math.max(ride.goldAmt, sstep(25, 360, ride.s) * 0.92);
+    ride.goldAmt = Math.max(ride.goldAmt, sstep(25, 360, ride.s) * 0.35);
     if (ride.s > 470) {
-      ride.circleAmt = Math.max(ride.circleAmt, sstep(470, 960, ride.s) * 0.85);
-      ride.rectAmt = Math.max(ride.rectAmt, 0.14 + sstep(470, 960, ride.s) * 0.80);
+      ride.circleAmt = Math.max(ride.circleAmt, sstep(470, 960, ride.s) * 0.3);
+      ride.rectAmt = Math.max(ride.rectAmt, 0.14 + sstep(470, 960, ride.s) * 0.3);
     }
 
     /* Partner glides gracefully ahead on the left stream from Act 3 onward */
@@ -455,9 +462,10 @@ function update(dt) {
         continue;
       }
       /* Player glides through any ornament within a generous joyous radius */
-      if (Math.abs(it.s - ride.s) < 2.6 && Math.abs(it.u - ride.u) < 2.75) {
+      if (it.kind !== 'rect' && it.h < 2 && Math.abs(it.u) > 0.3 && ride.s - it.s > 2.7 && ride.s - it.s < 4 && !it.missed) { it.missed = true; if (ride.chain > 4 && SND.puff) SND.puff(0.06); ride.chain = Math.floor(ride.chain / 2); }      /* a miss halves the chain, it does not end it */
+      if (Math.abs(it.s - ride.s) < 2.7 && Math.abs(it.u - ride.u) < 2.6 && Math.abs(it.h - 1.45 - ride.y) < 1.9) {
         it.got = true;
-        ride.picked++;
+        ride.picked++; ride.chain++; ride.best = Math.max(ride.best, ride.chain); ride.score += (it.h > 2 ? 25 : 10) * (1 + Math.floor(ride.chain / 5));
         SPARKS.burst(it.mesh.position, it.kind);
         if (it.kind === 'rect' && man.root.visible) {
           /* Rectangles gracefully arc across to dress her partner's robe! */
@@ -478,7 +486,8 @@ function update(dt) {
     manRobe.paint(ride.rectAmt);
 
     /* Position & animate the gliding woman */
-    woman.root.position.set(wp.x, wp.y, wp.z);
+    woman.root.position.set(wp.x, wp.y + ride.y, wp.z);
+    $('ptN').textContent = ride.score; $('ptC').textContent = ride.chain > 4 ? '×' + (1 + Math.floor(ride.chain / 5)) : '';
     woman.root.rotation.order = 'YXZ';
     woman.root.rotation.y = wf.yaw - ride.lean * 0.45;
     woman.root.rotation.z = wf.bank - ride.lean;
@@ -495,7 +504,7 @@ function update(dt) {
     }
 
     /* Swooping ski-style camera that banks into curves and widens FOV slightly with speed */
-    const camDist = 6.2 + (ride.speed - 12.6) * 0.16;
+    const camDist = 6.2 + (ride.speed - 12.6) * 0.1;
     const camFr = track.frame(Math.max(0, ride.s - camDist));
     const camU = ride.u * 0.72;
     const cp = camFr.at(camU, 3.05);
@@ -505,7 +514,7 @@ function update(dt) {
     camera.position.lerp(new V3(cp.x, cp.y, cp.z), k);
     camera.lookAt(lp.x, lp.y, lp.z);
     camera.rotation.z += -ride.lean * 0.22 + wf.bank * 0.28;
-    const targetFov = 58 + (ride.speed - 12.0) * 0.85;
+    const targetFov = 58 + (ride.speed - 12.0) * 1.3;
     camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 4);
     camera.updateProjectionMatrix();
 
@@ -513,9 +522,7 @@ function update(dt) {
     if (ride.s >= 1012) {
       state = 'embrace';
       embraceTimer = 0;
-      ride.goldAmt = 1; ride.circleAmt = 1; ride.rectAmt = 1;
-      womanRobe.paint(1, 1);
-      manRobe.paint(1);
+      $('ptC').textContent = '';
       setGoal(null);
       $('melt').src = 'images/kiss.jpg';
       if (SND.bell) [0, 4, 7, 9, 11].forEach((n, j) => SND.bell(n, 0.075, j * 0.16));
@@ -607,6 +614,7 @@ requestAnimationFrame(loop);
 /* ================= input: arrows/WASD or one-thumb drag anywhere ================= */
 addEventListener('keydown', e => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+  if (e.code === 'Space' && !e.repeat) hopWant = true;
   keys.add(e.code);
   if (e.code === 'Enter' && (state === 'title' || state === 'done')) begin();
 });
@@ -616,7 +624,8 @@ addEventListener('blur', () => { keys.clear(); touch.id = null; touch.dx = 0; })
 const cv = $('cv'), sk = $('stick');
 cv.addEventListener('pointerdown', e => {
   if (state !== 'play') return;
-  touch.id = e.pointerId; touch.x0 = e.clientX; touch.dx = 0;
+  if (touch.id !== null) { hopWant = true; return; }      /* a second finger leaps while the first steers */
+  touch.t = performance.now(); touch.id = e.pointerId; touch.x0 = e.clientX; touch.dx = 0;
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}
   sk.style.display = 'block';
   sk.style.left = e.clientX + 'px';
@@ -630,7 +639,7 @@ cv.addEventListener('pointermove', e => {
   sk.firstElementChild.style.transform = `translate(${dx * 34}px, 0px)`;
 });
 const lift = e => {
-  if (e.pointerId === touch.id) { touch.id = null; touch.dx = 0; sk.style.display = 'none'; }
+  if (e.pointerId === touch.id) { if (performance.now() - touch.t < 230 && Math.abs(touch.dx) < 0.25) hopWant = true; touch.id = null; touch.dx = 0; sk.style.display = 'none'; }
 };
 cv.addEventListener('pointerup', lift);
 cv.addEventListener('pointercancel', lift);

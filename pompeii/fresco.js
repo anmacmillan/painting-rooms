@@ -174,11 +174,11 @@ export function makeHouse({ THREE, scene, TOWN, T, FIG, Tn, arms, onBone, PROPS,
 
   /* ================= the three stagings (order: Neo -> Dog -> Painters' Room) ================= */
   const camAt = (F, u, y, w) => new V3(...F.P(u, y, w));
-  const stNeo = { key: 'neo', title: W.neo.title, line: W.neo.line, quote: W.neo.quote, img: 'images/neo.jpg', tPlate: 2.1, tMelt: 3.1, tEnd: 8.6, holdAt: 2.8,
+  const stNeo = { key: 'neo', title: W.neo.title, line: W.neo.line, quote: W.neo.quote, img: 'images/neo.jpg', tPlate: 1.6, tMelt: 2.4, tEnd: 6.4, holdAt: 2.8,
     ready: (s, me, E) => !E.on && s > S_NEO - 4.2, enter() { this.plated = false; took('red'); }, reset() { this.plated = false; posePair(0); loafGive.visible = false; },
     update(t) { posePair(sstep(0.2, 1.8, t)); },
     cam: t => { const D = 3.3, c = new V3(-0.1, 1.5, -0.7).applyMatrix4(neoG.matrixWorld), n = new V3(neoF.n[0], 0, neoF.n[1]); return { pos: c.clone().addScaledVector(n, D), look: c, fov: fitH(1.05, D), near: 0.6 }; }, exit() { posePair(0); } };
-  const stDog = { key: 'dog', title: W.dog.title, line: W.dog.line, quote: W.dog.quote, img: 'images/dog.jpg', tPlate: 2.0, tMelt: 2.8, tEnd: 8.6, holdAt: 2.5, barked: false,
+  const stDog = { key: 'dog', title: W.dog.title, line: W.dog.line, quote: W.dog.quote, img: 'images/dog.jpg', tPlate: 1.8, tMelt: 2.4, tEnd: 7.2, holdAt: 2.5, barked: false,
     ready: (s, me, E) => E.on && s > sDog - 3.6 && s < sDog + 8, enter() { this.plated = false; }, reset() { this.plated = false; this.barked = false; DOG.lie = 0; tess.reset(); },
     update(t) { DOG.lie = sstep(0.2, 1.4, t); DOG.g.rotation.y = DOG.face + Math.PI / 2 * sstep(0.2, 1.3, t); DOG.pose(DOG.lie, 0, t); },
     cam: t => ({ pos: camAt(dogF, 3.2, 3.0, 2.2), look: camAt(dogF, 3.2, 0.2, -1.2), fov: 40 }),

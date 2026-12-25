@@ -47,6 +47,8 @@
 
 <script src="../common/start.js"></script>
 <script src="../common/sound.js"></script>
+<script src="../common/run.js"></script>
+<script src="../common/lead.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import { makeFigures } from '../common/figure.js';
@@ -388,7 +390,7 @@ function queens(dt, playing) {
     const L = QLINES(); turnTo(Math.atan2(Q.x - me.x, -(Q.z - me.z)), Math.min(1, dt * 4));
     if (Q.come) { Q.tx = clamp(me.x + 1.0, -10, 10); Q.tz = me.z - 2.7; if (Math.hypot(Q.tx - Q.x, Q.tz - Q.z) < 0.45) { Q.come = false; Q.line = -1; } return; }
     queen.rotation.y = Math.atan2(me.x - Q.x, me.z - Q.z);
-    if (Q.line < 0 || time - Q.lineT > 2.9 || Q.skip) { Q.skip = false; Q.line++; Q.lineT = time; if (Q.line >= L.length) { state = 'play'; Q.stage = 3; Q.t = 0; Q.tx = CRQ[0] + 3; Q.tz = CRQ[1] + 4; flam.visible = true; hog.visible = true; hog.userData.rolled(true); bubble.classList.remove('show'); bubbleG = null;
+    if (Q.line < 0 || time - Q.lineT > 2.4 || Q.skip) { Q.skip = false; Q.line++; Q.lineT = time; if (Q.line >= L.length) { state = 'play'; Q.stage = 3; Q.t = 0; Q.tx = CRQ[0] + 3; Q.tz = CRQ[1] + 4; flam.visible = true; hog.visible = true; hog.userData.rolled(true); bubble.classList.remove('show'); bubbleG = null;
         tell('“…the balls were live hedgehogs, the mallets live flamingoes, and the soldiers had to double themselves up and to stand on their hands and feet, to make the arches.”', 10); } else { say(L[Q.line][0], L[Q.line][1], 2.9); if (Q.line === 2) SND.hiss(); } }
     if (Q.line === 2) queen.userData.aR.rotation.x = -1.5;
     return; }
@@ -399,13 +401,13 @@ function queens(dt, playing) {
     if (!seen.has(4) && dR < 6.4 && me.z > ROSE[1] + 1.5) startTab(4); }
   if (Q.stage === 1) { Q.t += dt;
     if (Q.t > 4.6 && first('g3')) say(G2, '“…this here ought to have been a red rose-tree, and we put a white one in by mistake…”', 5.5);
-    if (Q.t > 6 && first('g4')) tell('Leap, and help them paint the white roses red before the Queen comes.', 7);
-    for (const r of whiteRoses) if (r.material !== roseTree.userData.dm) { const wx = ROSE[0] + r.position.x * 1.15, wy = Y_H + r.position.y * 1.15, wz = ROSE[1] + r.position.z * 1.15; if (Math.hypot(me.x - wx, me.z - wz) < 0.7 && Math.abs(me.y + 1.25 - wy) < 0.6) { r.material = roseTree.userData.dm; Q.painted++; SC.gain(15, 'A rose painted red', 2); SND.puff(0.08); } }
+    if (Q.t > 6 && first('g4')) tell('Quick, paint the white roses red before the Queen comes!', 5);
+    for (const r of whiteRoses) if (r.material !== roseTree.userData.dm) { const wx = ROSE[0] + r.position.x * 1.15, wy = Y_H + r.position.y * 1.15, wz = ROSE[1] + r.position.z * 1.15; if (Math.hypot(me.x - wx, me.z - wz) < 1.0 && Math.abs(me.y + 1.25 - wy) < 2.2) { r.material = roseTree.userData.dm; Q.painted++; SC.gain(15, 'A rose painted red', 2); SND.puff(0.08); } }
     if (Q.painted >= whiteRoses.length || Q.t > 24) { Q.stage = 2; Q.come = true; say(G5, '“The Queen! The Queen!”', 3); tell('“…and the three gardeners instantly threw themselves flat upon their faces.”', 6); queen.visible = true; for (const c of guards) c.visible = true; Q.x = ROSE[0] + 3; Q.z = ROSE[1] - 15; SND.bell(1, 0.07); SND.bell(0, 0.07, 0.3); setTimeout(() => { if (act === 5 && Q.stage === 2) { state = 'scene'; me.speed = 0; } }, 2600); } }
   if (Q.stage === 3) { Q.t += dt;
     if (Math.hypot(Q.tx - Q.x, Q.tz - Q.z) < 0.5) { Q.tx = CRQ[0] + rnd(-8, 8); Q.tz = CRQ[1] + rnd(-10, 10); }
     if (time > Q.shout && time > bubbleT) { Q.shout = time + rnd(8, 11); say(queen, Math.random() < 0.5 ? '“Off with his head!”' : '“Off with her head!”', 2.6); }
-    if (hh.rolled && time > hh.cool && Math.abs(me.speed) > 2.2 && !me.air && Math.hypot(me.x - hh.x, me.z - hh.z) < 0.95) { const weak = Q.curl > 0.7, v = weak ? 2.2 : 5.5 + Math.abs(me.speed) * 0.55; hh.vx = fx * v; hh.vz = fz * v; hh.cool = time + 0.6; hh.still = 0; Q.strikeT = time; SND.puff(0.16); SND.bell(4, 0.06);
+    if (hh.rolled && time > hh.cool && Math.abs(me.speed) > 2.2 && !me.air && Math.hypot(me.x - hh.x, me.z - hh.z) < 0.95) { const weak = false, v = weak ? 2.2 : 5.5 + Math.abs(me.speed) * 0.55; { const A = arches.filter(a => a.mode === 'arch').sort((a, b) => Math.hypot(a.x - hh.x, a.z - hh.z) - Math.hypot(b.x - hh.x, b.z - hh.z)).find(a => Math.hypot(a.x - hh.x, a.z - hh.z) > 1.2); if (A) { const d = Math.hypot(A.x - hh.x, A.z - hh.z); hh.vx = (A.x - hh.x) / d * 9; hh.vz = (A.z - hh.z) / d * 9; } else { hh.vx = fx * v; hh.vz = fz * v; } }      /* the hedgehog has a kindly nose for the nearest arch */ hh.cool = time + 0.6; hh.still = 0; Q.strikeT = time; SND.puff(0.16); SND.bell(4, 0.06);
       if (weak && first('twist')) tell('“…it would twist itself round and look up in her face, with such a puzzled expression that she could not help bursting out laughing…”', 8); }
     if (Q.t > 40 && Q.hoops === 0 && first('hard')) tell('“…Alice soon came to the conclusion that it was a very difficult game indeed.”', 6);
     if ((Q.hoops >= 3 || Q.t > 75) && !me.air) { Q.stage = 4; Q.t = 0; grinCat.visible = true; grinCat.position.set(me.x + fx * 3.2, Y_H + 2.3, me.z + fz * 3.2); grinCat.rotation.y = Math.atan2(-fx, -fz) + 0.0; say(grinCat, '“How are you getting on?”', 3.2);
@@ -449,10 +451,11 @@ function tableau(dt) {
   if (tab === 4) { const tx = ROSE[0] + 3.4, tz = ROSE[1] + 5.2; me.x += (tx - me.x) * k; me.z += (tz - me.z) * k; turnTo(-0.5, k); }                        // she stands aside: the plate is of the gardeners alone
   if (tab === 5) { turnTo(-2.3, k); hh.rolled = true; hh.vx = hh.vz = 0; hog.userData.rolled(true); hh.x += (me.x + 0.02 - hh.x) * k; hh.z += (me.z + 0.42 - hh.z) * k; hog2.visible = true; hog2.userData.rolled(false); hog2.position.set(me.x + 0.3, Y_H + ridge(me.x + 0.3, me.z + 0.3), me.z + 0.36); hog2.rotation.y = 1.5; }
   if (tabT > 2.6 && !$('plate').classList.contains('show') && tabT < 3.5) { plate(T.title, LINE, T.asp); [2, 4, 5, 7, 9].forEach((n, i) => SND.bell(n, 0.06, i * 0.22)); }
-  if (tabT > 4.0 && (last || tabT < 8.2)) $('melt').classList.add('show');
-  if (!last && tabT > 8.2) { $('melt').classList.remove('show'); $('plate').classList.remove('show'); }
-  if (!last && tabT > 10.4) { state = 'play'; tab = -1; meG.userData.hd.rotation.x = 0; meG.userData.hd.rotation.y = 0; afterTab(T.id); }
-  if (last && tabT > 15) { state = 'done'; SC.finish(); $('plate').classList.remove('show'); $('end').classList.remove('hidden'); $('melt').classList.remove('show'); }
+  if (!last && tabT > 1.6 && tabT < 6.4 && RUN.tap()) tabT = 6.4;      /* a tap puts the picture away */
+  if (tabT > 3.0 && (last || tabT < 6.4)) $('melt').classList.add('show');
+  if (!last && tabT > 6.4) { $('melt').classList.remove('show'); $('plate').classList.remove('show'); }
+  if (!last && tabT > 7.6) { state = 'play'; tab = -1; meG.userData.hd.rotation.x = 0; meG.userData.hd.rotation.y = 0; afterTab(T.id); }
+  if (last && tabT > 10) { state = 'done'; SC.finish(); $('plate').classList.remove('show'); $('end').classList.remove('hidden'); $('melt').classList.remove('show'); }
 }
 function afterTab(id) {
   if (id === 'rabbit') { rb.mode = 'toHole'; rabbit.userData.watching(0); tell('“…burning with curiosity, she ran across the field after it.”', 5); }
@@ -473,9 +476,9 @@ function update(dt) {
   else if (act === 2 && state !== 'tab') fall(dt, turn, go, jump);
   else {
     meG.visible = true; go = Math.max(go, -0.5);
-    me.yaw += turn * (S > 1.5 ? 1.7 : 2.3) * dt * (me.air ? 0.6 : 1);
+    const goalAt = playing ? nextPlace() : null, ld = LD.step(me, goalAt, turn, go, dt); me.yaw += turn * (S > 1.5 ? 1.7 : 2.3) * dt * (me.air ? 0.6 : 1) + ld.yaw;
     const fx = Math.sin(me.yaw), fz = -Math.cos(me.yaw), slope = act === 1 ? (ground(me.x, me.z) - ground(me.x + fx * 2, me.z + fz * 2)) / 2 : 0;
-    const top = (9.5 + clamp(slope * 60, 0, 6)) * (S < 0.5 ? 0.34 : S > 1.5 ? 0.92 : 1) * (me.wet > 0.5 ? 0.55 : 1);
+    const top = (9.5 + clamp(slope * 60, 0, 6)) * (act === 3 ? 0.8 : act === 1 && !seen.has(0) ? 0.9 : 1.35) * ld.k * (S < 0.5 ? 0.62 : S > 1.5 ? 1.1 : 1) * (me.wet > 0.5 ? 0.8 : 1);
     me.speed += (go * top - me.speed) * Math.min(1, dt * (me.air ? 0.8 : S > 1.5 ? 1.8 : 3.2));
     let nx = me.x + fx * me.speed * dt, nz = me.z + fz * me.speed * dt;
     if (blocked(nx, nz)) { const mx = nx - me.x, mz = nz - me.z; let ok = false;
@@ -497,7 +500,7 @@ function update(dt) {
     if (state === 'tab') { tableau(dt); posed(); }
   }
   if (act === 2 && state !== 'title') SC.update(dt, me, playing, time);
-  theRabbit(dt); cameraAndLight(dt);
+  theRabbit(dt); cameraAndLight(dt); { const g = state === 'play' && act !== 2 ? nextPlace() : null; LD.mark(camera, g ? markAt.set(g.x, g.y ?? floorAt(g.x, g.z) + 2.1 * Math.max(0.35, me.S), g.z) : null); }
   if (bubbleG) { if (time > bubbleT) { bubble.classList.remove('show'); bubbleG = null; } else { const v = new V3(); bubbleG.getWorldPosition(v); v.y += bubbleG === meG ? 1.75 * me.S * BASE + 0.1 : bubbleG === cat || bubbleG === grinCat ? 0.9 : bubbleG === hatter ? 2.1 : bubbleG === queen ? 2.05 : 1.55 * bubbleG.scale.y; v.project(camera); bubble.style.left = clamp((v.x * 0.5 + 0.5) * innerWidth, 150, innerWidth - 150) + 'px'; bubble.style.top = Math.max(70, (-v.y * 0.5 + 0.5) * innerHeight) + 'px'; bubble.classList.toggle('show', v.z < 1); } }
   fieldCoins.visible = gardenCoins.visible = queenCoins.visible = state !== 'tab' && state !== 'done';
   ENG.uniforms.uFog.value.set(scene.fog.color.r > 0.6 ? scene.fog.near : 1e6, scene.fog.color.r > 0.6 ? scene.fog.far : 2e6);
@@ -526,8 +529,8 @@ function fall(dt, turn, go, jump) {
   meG.visible = true; const lim = WR - 0.55;
   if (me.stall > 0) { me.stall -= dt; const l = me.ledge, cx = (l.x0 + l.x1) / 2, cz = (l.z0 + l.z1) / 2, ox = -Math.sign(cx) * (Math.abs(cx) > 0.5 ? 1 : 0), oz = -Math.sign(cz - WZ) * (Math.abs(cz - WZ) > 0.5 ? 1 : 0); me.x += ox * 5 * dt; me.z += oz * 5 * dt;
     if (!(me.x > l.x0 - 0.35 && me.x < l.x1 + 0.35 && me.z > l.z0 - 0.35 && me.z < l.z1 + 0.35)) me.stall = 0; me.vy = 0; }
-  else { me.vy += ((jump ? -3.6 : -6.6) - me.vy) * Math.min(1, dt * 1.5); const py = me.y; me.y += me.vy * dt; me.x = clamp(me.x + turn * 4.6 * dt, -lim, lim); me.z = clamp(me.z - go * 4.6 * dt, WZ - lim, WZ + lim);
-    for (const l of ledges) if (py >= l.y && me.y < l.y && me.x > l.x0 - 0.3 && me.x < l.x1 + 0.3 && me.z > l.z0 - 0.3 && me.z < l.z1 + 0.3) { me.y = l.y; me.stall = 1.2; me.ledge = l; shake = 0.12; SND.puff(0.2); SC.lose(5, 'Bump! Mind the shelves.'); } }
+  else { me.vy += ((jump ? -4.5 : -10.5) - me.vy) * Math.min(1, dt * 1.5); const py = me.y; me.y += me.vy * dt; me.x = clamp(me.x + turn * 4.6 * dt, -lim, lim); me.z = clamp(me.z - go * 4.6 * dt, WZ - lim, WZ + lim);
+    for (const l of ledges) if (py >= l.y && me.y < l.y && me.x > l.x0 - 0.3 && me.x < l.x1 + 0.3 && me.z > l.z0 - 0.3 && me.z < l.z1 + 0.3) { me.y = l.y; me.stall = 1.2; me.ledge = l; shake = 0.12; SND.puff(0.2); SND.puff(0.1); } }
   me.ph += dt * 3; me.lean += (turn * 0.3 - me.lean) * Math.min(1, dt * 4); meG.scale.setScalar(BASE); meG.position.set(me.x, me.y, me.z); meG.rotation.set(0.12 * go, Math.PI + Math.sin(time * 0.5) * 0.5, -me.lean); FIG.pose(meG, me.ph, 0.25, true);
   const u = meG.userData; FIG.turn(u, 'upperarmL', -20 + 8 * Math.sin(time * 2), -70, 0); FIG.turn(u, 'upperarmR', me.carry ? -50 : -20 - 8 * Math.sin(time * 2), 70, 0); FIG.turn(u, 'thighL', -14 + 10 * Math.sin(time * 1.7), 0, 0); FIG.turn(u, 'thighR', 8 - 10 * Math.sin(time * 1.7), 0, 0); FIG.turn(u, 'hair', 115, 0, 0);
   if (state !== 'play') return;
@@ -538,7 +541,7 @@ function fall(dt, turn, go, jump) {
   if (me.y <= Y_H + 0.5) { if (me.carry === 'jar') { me.carry = null; held.clear(); } SC.gain(20, 'Thump! Thump!', 1); setAct(3); }
 }
 // what to do next in the hall, in plain words at the foot of the screen (the game's own; the puzzle is the book's, the telling of it is not left to chance)
-const GOALS = ['Find the little golden key on the glass table', 'Try the key in the tiny door, behind the low curtain at the far end on the left', 'Too big for that door! Go back to the glass table: something new is on it', 'Now you are too small to reach the key. Look under the table for a little cake', 'Grown tall! Take the key from the table top', 'Here comes the White Rabbit…', 'Pick up the fan the Rabbit dropped', 'Small again, and you have the key: run through the tiny door'];
+const GOALS = ['Fetch the golden key', 'Try the tiny door', 'Too big! Back to the table: drink me', 'Too small! Eat the cake', 'So tall! Take the key', 'Here comes the White Rabbit…', 'Pick up his fan', 'Small again: through the tiny door!'];
 const goalEl = document.createElement('div'); goalEl.id = 'goal'; goalEl.style.cssText = 'position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:6;max-width:92vw;padding:.45em 1.1em;border-radius:999px;background:rgba(251,250,245,.94);color:#1a1a1a;border:2px solid #1a1a1a;font:600 clamp(15px,2vw,21px) "Iowan Old Style",Palatino,Georgia,serif;text-align:center;pointer-events:none;display:none'; document.body.appendChild(goalEl);
 function hall(dt, playing) {
   { const g = act === 3 && state === 'play' && me.z < HZ0 - 0.5 ? GOALS[hStage] : null; goalEl.style.display = g ? 'block' : 'none'; if (g && goalEl.textContent !== '➜ ' + g) goalEl.textContent = '➜ ' + g; }
@@ -592,7 +595,7 @@ function garden(dt, playing) {
 function theRabbit(dt) {
   if (!rabbit.visible) return; const u = rabbit.userData, goTo = (tx, tz, v) => { const dx = tx - rb.x, dz = tz - rb.z, d = Math.hypot(dx, dz); if (d < 0.25) return true; rb.v += (v - rb.v) * Math.min(1, dt * 3); rb.x += dx / d * rb.v * dt; rb.z += dz / d * rb.v * dt; rb.yaw = Math.atan2(dx, dz); rb.ph += dt * (3 + rb.v * 1.5); return false; };
   if (act === 1) { rb.y = ground(rb.x, rb.z);
-    if (rb.mode === 'pass' && goTo(RS[0], RS[1], 8.5)) { rb.mode = 'watch'; rb.v = 0; }
+    if (rb.mode === 'pass' && goTo(RS[0], RS[1], 17)) { rb.mode = 'watch'; rb.v = 0; }
     if (rb.mode === 'watch') { rb.yaw += (-Math.PI / 2 + 0.38 - rb.yaw) * Math.min(1, dt * 4); rb.watch = Math.min(1, rb.watch + dt * 1.5); u.pose(0, 0); u.watching(rb.watch); if (state === 'play' && seen.has(0) && actT > 1) rb.mode = 'toHole';
       if (state === 'play' && !seen.has(0) && me.z < RS[1] + 5 && Math.hypot(me.x - RS[0], me.z - RS[1]) < 5) { seen.add(0); rb.mode = 'toHole'; } }                 // she came round him some other way: he hurries on, and that picture is missed
     if (rb.mode === 'toHole') { u.watching(0); const gap = me.z - rb.z, v = gap < 9 ? 12 : gap < 20 ? 8.5 : gap < 34 ? 4 : 0; if (v === 0) { rb.v = 0; rb.yaw += (Math.atan2(me.x - rb.x, me.z - rb.z) - rb.yaw) * Math.min(1, dt * 4); u.pose(time * 9, 0.12); if (first('wait' + Math.floor(time / 9))) say(rabbit, '“Oh dear! Oh dear! I shall be late!”', 3); }
@@ -611,6 +614,17 @@ function theRabbit(dt) {
   }
   rabbit.position.set(rb.x, Math.max(rb.y, rabbit.position.y * (rb.mode === 'start' ? 1 : 0) + rb.y * (rb.mode === 'start' ? 0 : 1)), rb.z); if (rb.mode !== 'start') rabbit.position.y = rb.y; rabbit.rotation.y = rb.yaw;
 }
+const LD = LEAD(), markAt = new V3();
+// where she should go next: the whole tale, one place at a time
+function nextPlace() {
+  if (act === 1) return rb.mode === 'wait' || rb.mode === 'pass' || rb.mode === 'watch' ? { x: RS[0], z: RS[1] + 6 } : { x: 0, z: HOLE_Z - 3 };
+  if (act === 3) { if (me.z > HZ0 - 0.5) return { x: 0, z: HZ0 - 2.5 }; const h = hallHint(); return h ? { x: h[0], z: h[2], y: h[1] + 0.35 } : null; }
+  if (act === 4) return !seen.has(2) ? { x: CAT[0], z: CAT[1] + 5 } : !seen.has(3) ? { x: TEA[0] - 3.2, z: TEA[1] + 1.4 } : { x: DT[0] + 1.5, z: DT[1] };
+  if (act === 5) { if (Q.stage === 0) return { x: ROSE[0], z: ROSE[1] + 5 };
+    if (Q.stage === 1) { let b = null, bd = 1e9; for (const r of whiteRoses) if (r.material !== roseTree.userData.dm) { const x = ROSE[0] + r.position.x * 1.15, z = ROSE[1] + r.position.z * 1.15, d = Math.hypot(x - me.x, z - me.z); if (d < bd) { bd = d; b = { x, z, y: Y_H + r.position.y * 1.15 + 0.4 }; } } return b; }
+    if (Q.stage === 2) return Math.hypot(me.x - ROSE[0], me.z - ROSE[1] + 6) > 1.5 ? { x: ROSE[0], z: ROSE[1] - 6 } : { x: me.x, z: me.z };
+    if (Q.stage === 3) return { x: hh.x, z: hh.z }; }
+  return null; }
 const camLook = new V3(), tmp = new V3();
 function cameraAndLight(dt) {
   const S = me.S, fx = Math.sin(me.yaw), fz = -Math.cos(me.yaw); let fogN = 50, fogF = 240, fogC = 1, hemiI = 1.1, sunI = 2.5, lampI = 0;

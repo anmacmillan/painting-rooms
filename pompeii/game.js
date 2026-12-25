@@ -119,6 +119,7 @@ const plate = (title, line, quote) => { $('plate').innerHTML = (title ? `<i>${ti
 const blocked = (x, z) => { if (TOWN.wall(x, z)) return true; const n = nearest(x, z); if (n.d > RT.half(n.s) + 8.5) return true; return LIFE.blocked(x, z); };
 const SC = makeScore({ THREE, scene, key: 'pompeii', at, nearest: (x, z) => RT.nearest(x, z, null, null), LEN, groundY: hAt, blocked, isHouse: (x, z) => TOWN.wall(x, z), walkers: [], slops: false, washing: false, hurdles: [], ditches: [], paintings: 3, thing: 'sestertius', things: 'sesterces',
   avoid: [0, S_NEO, sBlue, S_CROSS, sDog, sBlack, LEN - 4, ...STONES.map(s => s.s)], half: 1.05, par: 150 });
+const ROAD = RUN({ at, nearest: (x, z) => nearest(x, z), max: 1.5 }), LD = LEAD(), markAt = new V3();
 const STAGES = HOUSE.stages;      /* neo, dog, wall */
 function syncPips() {
   $('pRed').classList.toggle('got', G.got.has('red'));
@@ -156,12 +157,12 @@ function nextTarget() {
 function goal() {
   if (state !== 'play') return null;
   const cnt = `${G.got.size} of 3 colours`, dTo = s => Math.max(5, Math.round(Math.abs(s - progS) / 5) * 5);
-  if (!E.on) return `${cnt} · Follow the boy to Terentius Neo for red (${dTo(S_NEO)} m)`;
-  if (!G.got.has('blue')) return `${cnt} · Follow him down Via Stabiana for blue (${dTo(sBlue)} m)`;
-  if (progS < S_CROSS - 4) return `${cnt} · Turn left at the crossroads ahead (${dTo(S_CROSS)} m)`;
-  if (E.e > 1.9 && !G.cushion && LIFE.cushionS > progS - 4 && LIFE.cushionS - progS < 35) return `${cnt} · Take the cushion ahead, then straight on for black`;
-  if (!G.got.has('black')) return `${cnt} · Straight on to Asellina’s bar for black (${dTo(sBlack)} m)`;
-  return G.wet > 0 ? `${cnt} · Straight home before the plaster dries! (${dTo(LEN)} m)` : `${cnt} · Straight home to the painters’ house! (${dTo(LEN)} m)`;
+  if (!E.on) return `Red: follow the boy! ${dTo(S_NEO)} m`;
+  if (!G.got.has('blue')) return `Blue! ${dTo(sBlue)} m`;
+  if (progS < S_CROSS - 4) return `Black! Left at the crossroads, ${dTo(S_CROSS)} m`;
+  if (E.e > 1.9 && !G.cushion && LIFE.cushionS > progS - 4 && LIFE.cushionS - progS < 35) return `Grab the cushion!`;
+  if (!G.got.has('black')) return `Black! ${dTo(sBlack)} m`;
+  return G.wet > 0 ? `Home, before the plaster dries! ${dTo(LEN)} m` : `Home! ${dTo(LEN)} m`;
 }
 const camTo = (pos, lookAt, fov, k, near = 0.2) => { camera.position.lerp(pos, k); camT.lerp(lookAt, k); camera.lookAt(camT); camera.fov += (fov - camera.fov) * k; camNear = near; }, camT = new V3(); let camNear = 0.2;
 
@@ -189,8 +190,10 @@ function update(dt) {
     let turn = (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') || keys.has('KeyQ') ? 1 : 0) + stick.dx;
     let go = (keys.has('ArrowUp') || keys.has('KeyW') || keys.has('KeyZ') ? 1 : 0) - (keys.has('ArrowDown') || keys.has('KeyS') ? 0.5 : 0) - stick.dy;
     turn = clamp(turn, -1, 1); go = clamp(go, -0.5, 1); if (state !== 'play') { turn = 0; go = 0; }
-    me.yaw += turn * 2.4 * dt * (me.air ? 0.6 : 1); const fx = Math.sin(me.yaw), fz = -Math.cos(me.yaw);
-    const top = 8.8 * (1 - 0.16 * sstep(0.05, 0.22, depth));
+    const rb = ROAD.step(me, turn, go, dt, state === 'play'); let pull = 0, slow = 1;
+    if (state === 'play' && E.on) { const p = PICKS.find(q => !G.got.has(q.id) && Math.abs(q.s - progS) < 13); if (p) { const m = HOUSE.pickAt[p.id], ld = LD.step(me, m, turn, go, dt); pull = ld.yaw; slow = ld.k; } }      /* near a colour she runs to the counter, otherwise the street carries her */
+    me.yaw += turn * 2.4 * dt * (me.air ? 0.6 : 1) + (pull || rb.yaw); const fx = Math.sin(me.yaw), fz = -Math.cos(me.yaw);
+    const top = 8.8 * rb.k * slow * (1 - 0.16 * sstep(0.05, 0.22, depth));
     me.speed += (go * top - me.speed) * Math.min(1, dt * (me.air ? 0.8 : 3.8));
     let nx = me.x + fx * me.speed * dt, nz = me.z + fz * me.speed * dt;
     if (blocked(nx, nz)) { const mx = nx - me.x, mz = nz - me.z; let ok = false;
@@ -216,7 +219,7 @@ function update(dt) {
     /* ---- the three stagings (Neo -> Dog -> Painters' Room) ---- */
     const next = STAGES[G.stage];
     if (next && state === 'play' && next.ready(progS, me, E)) { state = 'way'; wp = next; wpT = 0; me.speed = 0; $('melt').src = wp.img; bubble.classList.remove('show'); $('warn').classList.remove('show'); $('plate').classList.remove('show'); E.liveT = 0; SND.whoosh(0.07); wp.enter(me); }
-    if (state === 'way') { wpT += dt; if (window.__road.holdStage) wpT = Math.min(wpT, wp.holdAt); wp.update(wpT, dt, me);
+    if (state === 'way') { wpT += dt; if (wp.key !== 'wall' && wpT > 1.4 && wpT < wp.tEnd - 1.45 && RUN.tap()) wpT = wp.tEnd - 1.45; if (window.__road.holdStage) wpT = Math.min(wpT, wp.holdAt); wp.update(wpT, dt, me);
       if (wpT > wp.tPlate && !wp.plated) { wp.plated = true; SC.award(wp.title, null, wp.title); plate(wp.title, wp.line, wp.quote); }
       if (wp.stones) wp.stones(wpT); else if (wpT > wp.tMelt && wpT < wp.tEnd - 1.4) { $('melt').classList.add('show'); document.body.classList.add('melting'); }
       if (wpT > wp.tEnd - 1.4) { $('melt').classList.remove('show', 'stones'); $('melt').style.opacity = ''; $('tess').style.display = 'none'; document.body.classList.remove('melting'); $('plate').classList.remove('show'); }
@@ -227,11 +230,11 @@ function update(dt) {
     /* ---- Pliny eruption beats: Beat 0 frames Vesuvius's pine cloud; Beats 1-3 show live while running home ---- */
     if (state === 'play' && E.on && E.beats < W.beats.length && e > W.beats[E.beats].e) {
       const b = W.beats[E.beats++]; quake = Math.max(quake, 0.65); boom(0.24);
-      if (b.live) { plate(b.title, b.line, b.quote); E.liveT = time + b.secs; }
+      if (b.live) { plate(b.title, '', ''); E.liveT = time + 2.6; }      /* on the run: a title only; the words are on the end card */
       else { look = b; lookT = 0; state = 'look'; me.speed = 0; }
     }
     if (state === 'play' && E.liveT > 0 && time > E.liveT) { E.liveT = 0; $('plate').classList.remove('show'); }
-    if (state === 'look') { lookT += dt; if (window.__road.holdLook) lookT = Math.min(lookT, 2.5); if (lookT > 0.6 && lookT < 0.7 + dt) plate(look.title, look.line, look.quote); if (lookT > look.secs) { $('plate').classList.remove('show'); state = 'play'; look = null; const p = at(S_NEO + 3.5); me.yaw = Math.atan2(p.dx, -p.dz); camera.position.set(me.x - p.dx * 5.2, me.y + 2.5, me.z - p.dz * 5.2); } }
+    if (state === 'look') { lookT += dt; if (lookT > 1.2 && RUN.tap()) lookT = look.secs; if (window.__road.holdLook) lookT = Math.min(lookT, 2.5); if (lookT > 0.6 && lookT < 0.7 + dt) plate(look.title, look.line, look.quote); if (lookT > look.secs) { $('plate').classList.remove('show'); state = 'play'; look = null; const p = at(S_NEO + 3.5); me.yaw = Math.atan2(p.dx, -p.dz); camera.position.set(me.x - p.dx * 5.2, me.y + 2.5, me.z - p.dz * 5.2); } }
 
     LIFE.update(dt, { me, state, progS, e, depth, time, alt, say, warn, SC, G, E, sBlue, sBlack, sDog, cushion });
     HOUSE.update(dt, { time, state, progS, e, E, G, me, say, depth, intro: introT, quake: v => { quake = Math.max(quake, v); boom(0.65); }, paid: (n, of) => { if (n) SC.gain(60 * n, n === 1 ? 'One colour, on wet plaster' : n + ' colours, on wet plaster', 2); else if (of) warn('The plaster had dried', 3); } });
@@ -244,6 +247,7 @@ function update(dt) {
     else { let dist = 5.0 + Math.abs(me.speed) * 0.14 + Math.max(0, alt) * 0.45, cx, cz; for (let k = 0; k < 5; k++) { cx = me.x - fx * dist; cz = me.z - fz * dist; if (!TOWN.wall(cx, cz)) break; dist *= 0.64; }
       const k = Math.min(1, dt * 5.5), cyT = me.y + 2.45 + Math.max(0, alt) * 0.25; camera.position.x += (cx - camera.position.x) * k; camera.position.z += (cz - camera.position.z) * k; camera.position.y += (cyT - camera.position.y) * k;
       camT.set(me.x + fx * 6, me.y + 1.85, me.z + fz * 6); camera.lookAt(camT); camera.rotation.z += -me.lean * 0.25; camera.fov += (60 + Math.abs(me.speed) * 1.1 - camera.fov) * k; camNear = 0.2; aimSun(me.x + fx * 12, me.y, me.z + fz * 12); }
+    { const g = state === 'play' ? nextTarget() : null, m = g && (E.on && PICKS.find(q => !G.got.has(q.id) && Math.abs(q.s - g.s) < 1)), q = m ? HOUSE.pickAt[m.id] : g && g.p; LD.mark(camera, q ? markAt.set(q.x, hAt(q.x, q.z) + 3, q.z) : null); }
     if (quake > 0.01) { const a = quake * 0.09; camera.position.x += (Math.random() - 0.5) * a; camera.position.y += (Math.random() - 0.5) * a; camera.rotation.z += (Math.random() - 0.5) * a * 0.12; }
   }
   if (time > warnT) $('warn').classList.remove('show');

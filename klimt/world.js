@@ -473,9 +473,12 @@ export function makeOrnaments(THREE, scene, track, PAT) {
     add(s + 5, -wave * 0.6, 'gold');
   }
 
+  /* high arcs: three pieces over a leap, all down the ride */
+  for (const s0 of [96, 172, 236, 318, 392, 520, 596, 668, 742, 812, 905, 960]) for (let j = 0; j < 3; j++) add(s0 + j * 5, Math.sin(s0) * 3.4, s0 < 460 ? 'spiral' : j === 1 ? 'flower' : 'circle', j === 1 ? 5.4 : 4.5);
+
   function reset() {
     for (const it of items) {
-      it.got = false;
+      it.got = false; it.missed = false;
       it.pop = 0;
       it.mesh.visible = true;
       it.mesh.scale.setScalar(1);
