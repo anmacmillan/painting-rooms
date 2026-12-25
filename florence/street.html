@@ -38,6 +38,7 @@
 
 <script src="../common/start.js"></script>
 <script src="../common/sound.js"></script>
+<script src="../common/run.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import { canvasTex, strokes, rnd, clamp, sstep, mix } from '../common/world.js';
@@ -313,6 +314,7 @@ const TEACH = (() => { const sG = S_RIVER + (S_BRIDGE - 26 - S_RIVER) * 0.5, pG 
 const goalEl = document.createElement('div'); goalEl.id = 'goal'; goalEl.style.cssText = 'position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:6;max-width:92vw;padding:.45em 1.1em;border-radius:999px;background:rgba(244,239,226,.93);color:#3a1c14;border:1.5px solid #3a1c14;font:600 clamp(15px,2vw,21px) "Iowan Old Style",Palatino,Georgia,serif;text-align:center;pointer-events:none;display:none'; document.body.appendChild(goalEl);
 // points: the paintings first, then what lies on the road and the drains to leap (common/score.js)
 const SC = makeScore({ THREE, scene, isHouse: inHouse, walkers, slops: true, cry: '“Guarda sotto!”', key: 'florence', at, nearest: (x, z) => nearest(x, z, progS), LEN, groundY: (x, z) => floorAt(x, z) ?? LAND, blocked, paintings: Object.keys(WAY).length + 1, thing: 'florin', things: 'gold florins', ditch: 'drain', wet: false, avoid: Object.values(WAY).map(w => w.s), half: 2.6, ditchColor: '#3d3a34', lipColor: '#a39a84' });
+const RN = RUN({ at, nearest: (x, z) => nearest(x, z, progS), stops: () => [S_GREET, TEACH.sG, S_BRIDGE] });
 function reset() { const p = at(S_START); Object.assign(me, { x: p.x, z: p.z, yaw: Math.atan2(p.dx, -p.dz), vy: 0, air: false, speed: 0, y: LAND }); triS = S_START + 12; triV = 0; endT = 0; wp = null; seen = {}; leg = 1; dusk = 0; progS = S_START; Object.assign(TEACH, { still: 0, rush: 0, told1: false, told2: false, screened: false, open: 0, nag: 0, gate: 0 }); goalEl.style.display = 'none'; dove.visible = false; for (const g of trio) { g.userData.hd.rotation.x = 0; g.userData.hd.rotation.y = 0; g.scale.setScalar(g.userData.size0); pose(g, 0, 0); }
   camera.position.set(me.x - p.dx * 6, me.y + 3, me.z - p.dz * 6); $('plate').classList.remove('show'); $('melt').classList.remove('show', 'slow'); document.body.classList.remove('melting'); }
 function begin() {
@@ -327,8 +329,8 @@ function update(dt) {
     meG.visible = true; for (const g of trio) g.visible = true;
     let turn = (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') || keys.has('KeyQ') ? 1 : 0) + stick.dx, go = (keys.has('ArrowUp') || keys.has('KeyW') || keys.has('KeyZ') ? 1 : 0) - (keys.has('ArrowDown') || keys.has('KeyS') ? 0.5 : 0) - stick.dy;
     turn = clamp(turn, -1, 1); go = clamp(go, -0.5, 1); if (state !== 'play') { turn = 0; go = 0; }
-    me.yaw += turn * 2.3 * dt * (me.air ? 0.6 : 1); const fx = Math.sin(me.yaw), fz = -Math.cos(me.yaw);
-    me.speed += (go * 10.5 - me.speed) * Math.min(1, dt * (me.air ? 0.8 : 3.2)); let nx = me.x + fx * me.speed * dt, nz = me.z + fz * me.speed * dt;
+    const rb = RN.step(me, turn, go, dt, state === 'play'); me.yaw += turn * rb.turn * 2.3 * dt * (me.air ? 0.6 : 1) + rb.yaw; const fx = Math.sin(me.yaw), fz = -Math.cos(me.yaw);
+    me.speed += (go * 10.5 * rb.k - me.speed) * Math.min(1, dt * (me.air ? 0.8 : 3.2)); let nx = me.x + fx * me.speed * dt, nz = me.z + fz * me.speed * dt;
     if (state === 'play' && me.speed > 0) { const s1 = nearest(nx, nz, progS).s, lim = leg === 1 && !seen.greet ? S_GREET + 1.6 : leg === 2 && !TEACH.screened ? TEACH.sG - 1.8 : 1e9; if (s1 > lim && s1 > progS && s1 - progS < 20) { nx = me.x; nz = me.z; me.speed *= 0.2; } }      /* he cannot press on past her on the bridge, nor past the gossips on the river */
     if (blocked(nx, nz)) { const mx = nx - me.x, mz = nz - me.z; let ok = false;      // slide along whatever is in the way
       for (const a of [0.45, -0.45, 0.9, -0.9, 1.3, -1.3, 1.5, -1.5]) { const c = Math.cos(a), sn = Math.sin(a), k = Math.max(0.25, c), tx = me.x + (mx * c - mz * sn) * k, tz = me.z + (mx * sn + mz * c) * k; if (!blocked(tx, tz)) { nx = tx; nz = tz; ok = true; break; } }
@@ -346,7 +348,7 @@ function update(dt) {
     // Beatrice and her two companions: just ahead of him through the streets; then he hurries by the river to be at the bridge before her; then she goes out on to the bridge alone
     if (state === 'play') {
       const gap = triS - prog.s; let want;
-      if (leg === 1) want = triS >= S_GREET + 4.4 ? 0 : gap < 9 ? 12.5 : gap < 20 ? 8.5 : gap < 34 ? 3.5 : 0;
+      if (leg === 1) want = triS >= S_GREET + 4.4 ? 0 : (gap < 9 ? 12.5 : gap < 20 ? 8.5 : gap < 34 ? 3.5 : 0) * rb.k;
       else if (leg === 2) want = triS >= S_BRIDGE - 22 ? 0 : 4.2;                              // they walk on along the river at their own pace; he must get ahead
       else want = triS >= sEnd ? 0 : gap < 8 ? 9 : gap < 18 ? 6 : gap < 30 ? 2.5 : 0;
       triV += (want - triV) * Math.min(1, dt * 2.5); triS = Math.min(sEnd, triS + triV * dt); triPh += dt * (2 + triV * 0.9);
@@ -364,7 +366,7 @@ function update(dt) {
         if (TC.still > 0.3) beatrice.userData.hd.rotation.x = -0.12 * Math.min(1, TC.still / 1.8);      /* her head comes up as he waits */
         if (time > TC.nag && time > bubbleT && TC.still < 0.3) { TC.nag = time + 12; say(meG, 'If I only stand here, and am still, perhaps she will look this way.', 4); } }
       if (state === 'play' && leg === 2) { const near = prog.s > TC.sG - 24 && prog.s < TC.sG + 6, dL = Math.hypot(me.x - TC.L[0], me.z - TC.L[1]);
-        if (!TC.screened && near) { g = 'They are watching you. Hide your secret as Dante did: go and stand beside the other lady';
+        if (!TC.screened && near) { g = 'They are watching! Go and stand by the other lady';
           if (!TC.told2) { TC.told2 = true; TC.nag = time + 13; say(TC.g1, 'See how young Alighieri hurries after Monna Bice! Whom do you love, boy?', 5.5); } else if (time > TC.nag && time > bubbleT) { TC.nag = time + 12; say(TC.g2, 'He will not say! Then we shall find it out.', 4); }
           if (dL < 1.7 && Math.abs(me.speed) < 1.5) { TC.screened = true; me.speed = 0; SC.keep('screen', { title: 'The screen: a lady he let them think he loved', emoji: '🎭' }); SC.gain(30, 'A screen for the truth'); say(TC.g1, 'Aha! So it is this lady he loves. Wait till all Florence hears of it!', 5); } }
         TC.halo.visible = !TC.screened && near; TC.halo.scale.setScalar(1.5 * (1 + 0.2 * Math.sin(time * 4.2)) * (time > TC.nag - 5 ? 1.5 : 1)); }
@@ -373,7 +375,7 @@ function update(dt) {
       [TC.g1, TC.g2].forEach((q, i) => { const [x, z] = sideR(TC.pG, i ? 0.5 : -0.3, (i ? 1.2 : -1.2) * (1 + 1.6 * TC.open) + (i ? 0 : -0.4 * TC.open)); q.visible = !far; q.position.set(x, floorAt(x, z) ?? LAND, z); faceTo(q, me.x, me.z, Math.min(1, dt * 3)); pose(q, 0, 0); }); TC.lady.visible = !far; pose(TC.lady, 0, 0); if (TC.screened) faceTo(TC.lady, me.x, me.z, Math.min(1, dt * 2));
       goalEl.style.display = g ? 'block' : 'none'; if (g && goalEl.textContent !== '➜ ' + g) goalEl.textContent = '➜ ' + g; }
     for (const k in WAY) if (state === 'play' && !seen[k] && (k === 'greet' ? leg === 1 && TEACH.still > 1.8 : TEACH.screened && prog.s > WAY[k].s - 6 && prog.s < WAY[k].s + 6)) { state = 'way'; wp = WAY[k]; wp.key = k; seen[k] = true; wpT = 0; me.speed = 0; $('melt').src = wp.img; bubble.classList.remove('show'); SND.whoosh(0.07); }
-    if (state === 'way') { wpT += dt; const [ds, dv] = wp.stage(), p = at(ds), [tx, tz] = side(p, 0, dv); me.x += (tx - me.x) * Math.min(1, dt * 2.5); me.z += (tz - me.z) * Math.min(1, dt * 2.5); me.y = floorAt(me.x, me.z) ?? LAND; meG.position.set(me.x, me.y, me.z);
+    if (state === 'way') { wpT += dt; if (RUN.tap() && wpT > 2.9 && wpT < 7.8) wpT = 7.8;      /* a tap puts the picture away */ const [ds, dv] = wp.stage(), p = at(ds), [tx, tz] = side(p, 0, dv); me.x += (tx - me.x) * Math.min(1, dt * 2.5); me.z += (tz - me.z) * Math.min(1, dt * 2.5); me.y = floorAt(me.x, me.z) ?? LAND; meG.position.set(me.x, me.y, me.z);
       faceTo(meG, beatrice.position.x, beatrice.position.z, dt * 4); pose(meG, 0, 0); TURN(meG, 'upperarmR', -24, -10); TURN(meG, 'forearmR', -118, -38);                                     // his hand goes to his heart
       if (wpT > 2.6 && wpT < 2.7) plate(wp.title, wp.line); if (wpT > 3.8 && wpT < 7.8) { $('melt').classList.add('show'); document.body.classList.add('melting'); }
       if (wpT > 7.8) { $('melt').classList.remove('show'); document.body.classList.remove('melting'); $('plate').classList.remove('show'); }

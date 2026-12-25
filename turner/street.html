@@ -45,6 +45,7 @@
 
 <script src="../common/start.js"></script>
 <script src="../common/sound.js"></script>
+<script src="../common/run.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -413,7 +414,7 @@ function begin() {
   $('title').classList.add('hidden'); $('end').classList.add('hidden'); SND.hiss();
   tip(matchMedia('(pointer: coarse)').matches ? 'The train is leaving! Drag to run beside it · a second finger to leap aboard' : 'The train is leaving! Arrow keys to run beside it · space to leap aboard', 10);
 }
-function aboard() { onTrain = true; me.from = -1; me.speed *= 0.25; SC.gain(30, 'Aboard!', 2); tip('Now forward to the engine: leap from wagon to wagon', 7); station.userData.left = true; }
+function aboard() { onTrain = true; me.from = -1; me.speed *= 0.25; SC.gain(30, 'Aboard!', 2); tip('Now run forward to the engine', 7); station.userData.left = true; }
 // On the footplate the picture is hers to make, and it is named for what it needs: RAIN, STEAM and SPEED (not for the train: research/FINDINGS.md, 'What the level teaches').
 // Speed: she holds the regulator open (the run key, or the stick pushed forward) until the train is doing sixty; the faster it goes, the more the drawn world goes to paint.
 // Rain: she keeps it there, into the squall ahead. Steam: three pulls on the whistle cord (space, or a tap). The bridge does not come until she has all three;
@@ -475,7 +476,9 @@ function update(dt) {
     const fx = Math.sin(me.yaw), fz = -Math.cos(me.yaw), top = onTrain ? 7.6 : 9.6;
     me.speed += (go * top - me.speed) * Math.min(1, dt * (me.air ? 0.8 : 3.6));
     let nx = me.x + fx * me.speed * dt, nz = me.z + fz * me.speed * dt, f;
-    const jump = (keys.has('Space') || held.jump) && state === 'play';
+    const here = onTrain && vehAt(-nz), ahead = onTrain && vehAt(-nz + 1.0), beside = !onTrain && nx < 4.8 && wagons.some(v => -nz > v.a + 0.5 && -nz < v.b - 0.5);
+    const auto = go > 0.35 && fz < -0.3 && !me.air && (beside || onTrain && here && (!ahead || ahead.i !== here.i));      // she leaps by herself, aboard and from wagon to wagon: no second finger needed
+    const jump = (keys.has('Space') || held.jump || auto || (me.air && me.auto)) && state === 'play'; if (auto) me.auto = true; else if (!me.air) me.auto = false;
     if (!onTrain) {                                                    // on the platform: the ground she stands on is being left behind
       nz += dz; const s = -nz, w = wagons.find(v => s > v.a + 0.25 && s < v.b - 0.25);
       if (me.air && w && nx < 3.8) { nx -= 7.5 * dt; if (nx < 1.3) aboard(); }      // a leap beside an open wagon carries her in over the side
@@ -506,14 +509,14 @@ function update(dt) {
     if (SC.update(dt, me, state === 'play', time)) me.speed *= 0.2;
     const s = -me.z;
 
-    if (state === 'play' && !onTrain && time > nag) { nag = time + 7; if (T0 + me.z > 3) tip('Run! Catch the last wagon, and leap aboard beside it', 4); }
+    if (state === 'play' && !onTrain && time > nag) { nag = time + 7; if (T0 + me.z > 3) tip('Run! Catch the last wagon', 4); }
     // ---- the first picture: a squall closes in, and when it lifts the field near Slough is there, with Windsor Castle beyond
     if (state === 'play' && onTrain && !seenField && fieldAt === -1 && me.last >= 2) { fieldAt = -2; fogWant = 0.017; wpT = time; }
     if (fieldAt === -2 && time - wpT > 1.3) { startField(); say(standers[0], 'Windsor! Look, there, through the rain!', 4); }
     if (field.visible && !seenField) { const d = me.z - field.position.z; if (d < 55) fogWant = 0.0042;
       if (state === 'play' && d < 9 && !me.air && vehAt(-me.z)) { state = 'turnips'; seenField = true; wpT = 0; me.speed = 0; $('melt').src = 'images/ploughing_turnips.jpg'; $('melt').classList.add('quick'); document.body.classList.add('quick'); bubble.classList.remove('show'); SND.whoosh(0.1); bubbleG = null; } }
     if (state === 'turnips') {
-      wpT += dt; if (window.__road.dbg.hold) wpT = Math.min(wpT, 4); fogWant = 0.0075;
+      wpT += dt; if (RUN.tap() && wpT > 2.9 && wpT < 7.6) wpT = 7.6;      /* a tap puts the picture away */ if (window.__road.dbg.hold) wpT = Math.min(wpT, 4); fogWant = 0.0075;
       if (wpT > 2.6 && wpT < 2.7) plate('Ploughing Up Turnips, near Slough', 'J. M. W. Turner, shown in 1809 · Tate');
       if (wpT > 4.2 && wpT < 7.6) { $('melt').classList.add('show'); document.body.classList.add('melting'); }
       if (wpT > 7.6) { $('melt').classList.remove('show'); document.body.classList.remove('melting'); $('plate').classList.remove('show'); }
@@ -565,7 +568,7 @@ function update(dt) {
   sunL.position.copy(camera.position).addScaledVector(SUN, 400); sunL.target.position.copy(camera.position);
   SND.update(0.35 + 0.5 * Math.min(1, V / VMAX), clamp(0.25 + V / VMAX * 0.6 + (me.air ? 0.15 : 0), 0, 1));
   { const touch = matchMedia('(pointer: coarse)').matches, tick = (k, w) => pic[k] ? `<s>${w} ✓</s>` : `<b>${w}</b>`, mph = Math.min(60, Math.round(V * 2.237)); let g = null;
-    if (state === 'play') g = !onTrain ? 'Run beside the train and leap aboard the last wagon' : 'Forward to the engine: leap from wagon to wagon';
+    if (state === 'play') g = !onTrain ? 'Catch the train!' : 'Forward, to the engine!';
     else if (state === 'footplate' && !pic.done) g = `The picture needs ${tick('rain', 'RAIN')}, ${tick('steam', 'STEAM')} and ${tick('speed', 'SPEED')}: ` + (!pic.speed ? `${touch ? 'push forward and hold' : 'hold ↑'} to open the regulator · ${mph} of 60 miles an hour` : !pic.rain ? `keep her at sixty, into the rain ahead · ${mph}` : `${touch ? 'tap' : 'press space'} to pull the whistle cord · ${Math.min(3, wh.n)} of 3`);
     else if (state === 'footplate') g = 'Rain, steam and speed: hold fast for the bridge!';
     const e = $('goal'); e.style.display = g ? 'block' : 'none'; if (g && e.dataset.g !== g) { e.dataset.g = g; e.innerHTML = '➜ ' + g; } }

@@ -40,6 +40,7 @@
 
 <script src="../common/start.js"></script>
 <script src="../common/sound.js"></script>
+<script src="../common/run.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import { rnd, clamp, sstep, mix } from '../common/world.js';
@@ -304,7 +305,7 @@ const TELL = { medusa: 'Stop. I cannot see it. Not in your fist, boy: hang the l
 const FLAT = ['No, no. Low and in front, every face is as flat as a playing card: no shadows, no bodies. Higher, and from the side!', 'Flat again! A lamp at their knees shows everything and makes nothing. Up on the pole.', 'Look: no shadow anywhere. Take it up high, boy, at the side.'];
 const goalEl = document.createElement('div'); goalEl.id = 'goal'; goalEl.style.cssText = 'position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:6;max-width:92vw;padding:.45em 1.1em;border-radius:999px;background:rgba(22,17,12,.88);color:#ffe2b4;border:1.5px solid rgba(255,196,120,.7);font:600 clamp(15px,2vw,21px) "Iowan Old Style",Palatino,Georgia,serif;text-align:center;pointer-events:none;display:none'; document.body.appendChild(goalEl);
 const pending = () => !seen.medusa ? WAY.medusa : !seen.calling ? WAY.calling : !seen.end ? END : null;
-const goalFor = act => !act ? 'Keep close to the painter with your lantern' : act.tried ? 'Low and in front made them flat. Hoist the lantern on the tall pole at the side' : act === WAY.medusa ? 'Too dark to see the picture. Hang your lantern: one light, high up and from the side' : act === WAY.calling ? 'Light this room as he would: one lantern, in the right place' : 'Light the doorway for him: where does the lantern go?';
+const goalFor = act => !act ? 'Follow the painter with your lantern' : act.tried ? 'Too flat! Try the tall pole at the side' : act === WAY.medusa ? 'Hang your lantern: which place is best?' : act === WAY.calling ? 'One lantern. Where would he hang it?' : 'Where does the lantern go?';
 function hang(act, which) { const hk = act[which]; hung = { x: hk.x, z: hk.z, y0: lampPos.y, y1: hk.top, t: 0 }; hungLamp.position.copy(lampPos); bubble.classList.remove('show'); SND.whoosh(0.07); me.speed = 0;
   if (which === 'lo') { state = 'try'; tryS = act; tryT = 0; act.tried = (act.tried || 0) + 1; hk.armed = false; return; }
   seen[act.key] = true; SC.keep('light', { title: 'One light, high and from the side', emoji: '🏮' }); SC.gain(act.tried ? 20 : 40, 'One hard light');
@@ -312,6 +313,7 @@ function hang(act, which) { const hk = act[which]; hung = { x: hk.x, z: hk.z, y0
   else { state = 'way'; wp = act; wpT = 0; $('melt').src = wp.img; $('melt').classList.toggle('quick', !!wp.quick); document.body.classList.toggle('quick', !!wp.quick); } }
 function setShaft(st) { if (stageNow === st) return; stageNow = st; const [p, a, ang, k] = st.light, [px, pz] = st.F.P(p[0], p[1]), [ax, az] = st.F.P(a[0], a[1]); shaft.position.set(px, p[2], pz); shaft.target.position.set(ax, a[2], az); shaft.target.updateMatrixWorld(); shaft.angle = ang; shaft.userData.k = k;
   const dir = new V3(ax - px, a[2] - p[2], az - pz), L = dir.length() * 1.25; beam.position.copy(shaft.position); beam.quaternion.setFromUnitVectors(new V3(0, -1, 0), dir.normalize()); beam.scale.set(Math.tan(ang) * L * 0.9, L, Math.tan(ang) * L * 0.9); }
+const RN = RUN({ at, nearest: (x, z) => nearest(x, z, progS), stops: () => [S_MED, S_CALL, S_END] });
 function reset() { const p = at(S_START); Object.assign(me, { x: p.x, z: p.z, yaw: Math.atan2(p.dx, -p.dz), vy: 0, air: false, speed: 0, y: LAND }); pS = S_START + 7; pV = 0; endT = 0; { const q = at(pS); painter.position.set(q.x, LAND, q.z); painter.rotation.y = Math.atan2(q.dx, q.dz); } wp = null; seen = {}; progS = S_START; lampK = 1; callI = 0; hung = null; tryS = null; litK = 0; hungLamp.visible = false; lampG.visible = true; goalEl.style.display = 'none'; for (const st of STAGES) { st.tried = 0; st.told = false; st.lo.armed = true; }
   camera.position.set(me.x - p.dx * 6, me.y + 3, me.z - p.dz * 6); $('plate').classList.remove('show'); $('melt').classList.remove('show', 'slow', 'quick'); document.body.classList.remove('melting', 'quick'); }
 function begin() {
@@ -327,8 +329,8 @@ function update(dt) {
     meG.visible = painter.visible = true;
     let turn = (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') || keys.has('KeyQ') ? 1 : 0) + stick.dx, go = (keys.has('ArrowUp') || keys.has('KeyW') || keys.has('KeyZ') ? 1 : 0) - (keys.has('ArrowDown') || keys.has('KeyS') ? 0.5 : 0) - stick.dy;
     turn = clamp(turn, -1, 1); go = clamp(go, -0.5, 1); if (state !== 'play') { turn = 0; go = 0; }
-    me.yaw += turn * 2.3 * dt * (me.air ? 0.6 : 1); const fx = Math.sin(me.yaw), fz = -Math.cos(me.yaw);
-    me.speed += (go * 10 - me.speed) * Math.min(1, dt * (me.air ? 0.8 : 3.2)); let nx = me.x + fx * me.speed * dt, nz = me.z + fz * me.speed * dt;
+    const rb = RN.step(me, turn, go, dt, state === 'play'); me.yaw += turn * rb.turn * 2.3 * dt * (me.air ? 0.6 : 1) + rb.yaw; const fx = Math.sin(me.yaw), fz = -Math.cos(me.yaw);
+    me.speed += (go * 10 * rb.k - me.speed) * Math.min(1, dt * (me.air ? 0.8 : 3.2)); let nx = me.x + fx * me.speed * dt, nz = me.z + fz * me.speed * dt;
     { const act = state === 'play' ? pending() : null; if (act && act.gate < 1e8) { const sN = nearest(nx, nz, progS).s; if (sN > act.gate && sN > progS) { nx = me.x; nz = me.z; me.speed *= 0.3; if (time > gateSay) { gateSay = time + 5; say(painter, 'Not past it in the dark, boy! Light it first.', 3); } } } }      /* she cannot run on past a picture that has not been lit */
     if (blocked(nx, nz)) { const mx = nx - me.x, mz = nz - me.z; let ok = false;      // slide along whatever is in the way
       for (const a of [0.45, -0.45, 0.9, -0.9, 1.3, -1.3]) { const c = Math.cos(a), sn = Math.sin(a), tx = me.x + (mx * c - mz * sn) * c, tz = me.z + (mx * sn + mz * c) * c; if (!blocked(tx, tz)) { nx = tx; nz = tz; ok = true; break; } }
@@ -346,7 +348,7 @@ function update(dt) {
 
     // the painter: a few strides ahead in his black cloak. He waits, and says so, if the light falls behind
     if (state === 'play') {
-      const next = !seen.medusa ? S_MED + 1 : !seen.calling ? S_CALL + 2 : LEN - 3, gap = pS - prog.s, want = pS >= next ? 0 : gap < 5 ? 11.6 : gap < 10 ? 8.5 : gap < 18 ? 3.2 : 0;
+      const next = !seen.medusa ? S_MED + 1 : !seen.calling ? S_CALL + 2 : LEN - 3, gap = pS - prog.s, want = pS >= next ? 0 : (gap < 5 ? 11.6 : gap < 10 ? 8.5 : gap < 18 ? 3.2 : 0) * rb.k;
       pV += (want - pV) * Math.min(1, dt * 2.5); pS = Math.min(next, pS + pV * dt); pPh += dt * (2 + pV * 0.9);
       const p = at(pS), [px, pz] = side(p, 0, inHouse(...side(p, 0, -2.2)) ? 0.4 : -1.2); painter.position.x += (px - painter.position.x) * Math.min(1, dt * 8); painter.position.z += (pz - painter.position.z) * Math.min(1, dt * 8); painter.position.y = hAt(painter.position.x, painter.position.z);      // a little to one side, so that the boy's own back does not hide him
       if (pV < 0.5) { faceTo(painter, me.x, me.z, dt * 3); FIG.pose(painter, 0, 0); if (gap > 14 && time > hop) { hop = time + 7; say(painter, CALLS[callI++ % CALLS.length], 3.2); }
@@ -366,7 +368,7 @@ function update(dt) {
     if (state === 'try') { tryT += dt; const k = Math.min(1, dt * 2.5); stand(meG, tryS.F, HOOK[tryS.key].back, tryS.look, k); me.x = meG.position.x; me.z = meG.position.z; me.y = meG.position.y; me.speed = 0; stand(painter, tryS.F, tryS.man, tryS.look, k); FIG.pose(painter, 0, 0);
       if (tryT > 0.9 && tryT < 1.0) say(painter, FLAT[(tryS.tried - 1) % FLAT.length], 4.4);
       if (tryT > 5.2) { state = 'play'; hung = null; me.yaw = Math.PI - meG.rotation.y; progS = nearest(me.x, me.z, tryS.s).s; nag = time + 9; tryS = null; } }
-    if (state === 'way') { wpT += dt; const k = Math.min(1, dt * 2.5), q = wp.quick, t0 = q ? 2.2 : 3.0, t1 = q ? 3.2 : 4.6, t2 = q ? 7.0 : 10.0, t3 = q ? 8.8 : 12.0;
+    if (state === 'way') { wpT += dt; const k = Math.min(1, dt * 2.5), q = wp.quick, t0 = q ? 1.4 : 1.8, t1 = q ? 2.4 : 3.0, t2 = q ? 5.8 : 7.0, t3 = q ? 6.8 : 8.0; if (RUN.tap() && wpT > t0 + 0.2 && wpT < t2) wpT = t2;      /* a tap puts the picture away */
       stand(meG, wp.F, wp.boy, wp.look, k); me.x = meG.position.x; me.z = meG.position.z; me.y = LAND; stand(painter, wp.F, wp.man, wp.look, k); FIG.pose(painter, 0, 0);
       if (wp.say && wpT > 0.7 && wpT < 0.8) say(wp.who, wp.say, 3.6);
       if (wpT > t0 && wpT < t0 + 0.1) plate(wp.title, wp.line); if (wpT > t1 && wpT < t2) { $('melt').classList.add('show'); document.body.classList.add('melting'); }

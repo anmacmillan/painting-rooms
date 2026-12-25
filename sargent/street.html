@@ -60,7 +60,7 @@
   <h2>Carnation, Lily, Lily, Rose</h2>
   <p>John Singer Sargent painted Dolly and Polly Barnard lighting Chinese lanterns in a garden at Broadway in the Cotswolds: from September to early November 1885 at Farnham House, and again in the summer of 1886 at Russell House, finishing in October. You have just been one of them.</p>
   <p><b>What is real.</b> He painted out of doors and could work for only a few minutes each evening, while the mauve light of dusk held. When autumn came and the flowers died he put artificial ones in their place. His friend Edmund Gosse saw him stand back from the canvas, run forward over the lawn “with the action of a wag-tail” to plant quick dabs of paint, and retire again. The Tate's catalogue gives Dolly as eleven, on the left, and Polly as seven, on the right. The title is a line from a song then popular, “The Wreath” by Joseph Mazzinghi. Their mother stood for her own portrait that same autumn, in the evenings: Mrs Frederick Barnard, 1885, also in the Tate.</p>
-  <p><b>What you did.</b> You got everything ready first, and the picture was painted only in the few minutes of mauve light, with both of you standing still in your places. The Tate says: “Sargent was able to work for only a few minutes each evening when the light was exactly right. He would place his easel and paints beforehand, and pose his models in anticipation of the few moments when he could paint the mauvish light of dusk.” Gosse, who watched, says it “occupied but two or three minutes, the light rapidly declining”. The real picture took two autumns of such evenings; here eight seconds of standing still stand for them, and an evening missed is followed at once by the next.</p>
+  <p><b>What you did.</b> You got everything ready first, and the picture was painted only in the few minutes of mauve light, with both of you standing still in your places. The Tate says: “Sargent was able to work for only a few minutes each evening when the light was exactly right. He would place his easel and paints beforehand, and pose his models in anticipation of the few moments when he could paint the mauvish light of dusk.” Gosse, who watched, says it “occupied but two or three minutes, the light rapidly declining”. The real picture took two autumns of such evenings; here four seconds of standing still stand for them, and an evening missed is followed at once by the next.</p>
   <p><b>What is imagined.</b> The plan of this garden, its house and wall, how many lanterns hung in it and where, the breeze, the fireflies, the race against the dark, the painter's clothes, and every word spoken here: none of that comes from a source. Mrs Barnard was painted indoors, not at a garden door.</p>
   <p class="small">Paintings: public domain, via Wikimedia Commons (Tate, London). Sources for each fact: sargent/research/FINDINGS.md.</p>
   <button class="go" id="again">Light them again</button>
@@ -84,7 +84,7 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const X0 = -27, X1 = 27, Z0 = -21, Z1 = 23, DUSK = Number(QS.get('dusk')) || 180;                       // the light lasts three minutes
 const ground = (x, z) => 0.12 * Math.sin(x * 0.13) * Math.cos(z * 0.11) + 0.05 * Math.sin(x * 0.31 + z * 0.27);
 // x, z, height of the lantern's middle, hung high (needs a leap), colour, shape
-const DEF = [
+const ALL22 = [
   [-4.7, -17.4, 1.15, 0, 'rose', 'round'], [-12, -8, 1.2, 0, 'orange', 'round'], [-20, -14, 2.95, 1, 'cream', 'tall'], [-21.5, 2, 1.1, 0, 'orange', 'round'],
   [-16, 14, 2.95, 1, 'rose', 'round'], [-7, 17.5, 1.2, 0, 'cream', 'tall'], [6.5, 18, 1.15, 0, 'orange', 'round'], [17, 15, 2.95, 1, 'orange', 'round'],
   [22, 4, 1.1, 0, 'rose', 'round'], [18, -9, 1.2, 0, 'cream', 'tall'], [9, -15, 2.95, 1, 'rose', 'round'],
@@ -92,10 +92,11 @@ const DEF = [
   [-0.47, 2.25, 0.8, 0, 'orange', 'big'], [-0.95, 2.0, 0.86, 0, 'orange', 'round'], [-0.3, 1.1, 1.72, 0, 'cream', 'tall'], [1.62, 1.7, 0.85, 0, 'rose', 'round'], [1.75, 0.75, 1.42, 0, 'rose', 'round'],
   // and six more in the body of the garden
   [-9, 7, 1.2, 0, 'rose', 'round'], [9, 9.5, 1.15, 0, 'orange', 'round'], [11.5, -3.5, 1.2, 0, 'cream', 'tall'], [-9.5, -1.5, 2.95, 1, 'orange', 'round'], [1, -8, 1.2, 0, 'rose', 'round'], [14, 3, 2.95, 1, 'rose', 'round']];
+const DEF = [0, 1, 3, 5, 6, 8, 9, 11, 12, 13, 14, 15].map(i => ALL22[i]);      // twelve, all in reach: twenty-two was a chore
 const TOTAL = DEF.length, CENTRE = [0, 2];
 // the two places in the painting: Dolly on the left in profile, bending to the lantern that hangs before her; Polly on the right, further back, holding hers
 const SPOT = { dolly: { x: 0.03, z: 2.3, ry: Math.PI / 2 }, polly: { x: 1.02, z: 1.45, ry: Math.atan2(-0.45, 0.89) } };
-const ROUTE = [[-3, -13], ...DEF.slice(0, 11).map(d => [d[0], d[1]]), [0, 7]];
+const ROUTE = [[-3, -13], ...ALL22.slice(0, 11).map(d => [d[0], d[1]]), [0, 7]];
 const cum = [0]; for (let i = 1; i < ROUTE.length; i++) cum.push(cum[i - 1] + Math.hypot(ROUTE[i][0] - ROUTE[i - 1][0], ROUTE[i][1] - ROUTE[i - 1][1]));
 const LEN = cum[cum.length - 1];
 function at(s) { s = clamp(s, 0, LEN - 0.01); let i = 1; while (cum[i] < s) i++; const t = (s - cum[i - 1]) / (cum[i] - cum[i - 1]), a = ROUTE[i - 1], b = ROUTE[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); return { x: mix(a[0], b[0], t), z: mix(a[1], b[1], t), dx: (b[0] - a[0]) / L, dz: (b[1] - a[1]) / L }; }
@@ -288,7 +289,7 @@ function lantern(id, x, z, h, high, hue, shape) {
   return { id, x, z, y: gy + h, gy, hue, high: !!high, r, piv, body, paper, litM: lit, glow, core, ghost, pool, lit: false, k: 0, prog: 0, by: null, litAt: -99, ph: id * 1.7 };
 }
 const LAN = DEF.map(([x, z, h, high, hue, shape], id) => lantern(id, x, z, h, high, hue, shape));
-for (const L of LAN) if (L.high) { const a = Math.atan2(L.z - CENTRE[1], L.x - CENTRE[0]); tree(L.x + Math.cos(a) * 2.3, L.z + Math.sin(a) * 2.3, 0.8, [L.x, L.piv.position.y + 0.05, L.z]); }
+for (const [x, z, , high] of ALL22) if (high) { const L = { x, z, piv: { position: { y: 3 } } }; const a = Math.atan2(L.z - CENTRE[1], L.x - CENTRE[0]); tree(L.x + Math.cos(a) * 2.3, L.z + Math.sin(a) * 2.3, 0.8, [L.x, L.piv.position.y + 0.05, L.z]); }
 // the two in the painting itself: the round rose one that hangs before Dolly, and the large pale one in Polly's hands. They are lit last, in the picture.
 const TA = lantern(100, SPOT.dolly.x + 0.35, SPOT.dolly.z, 0.95, 0, 'rose', 'round'), TB = lantern(101, SPOT.polly.x - 0.12, SPOT.polly.z + 0.36, 0.8, 0, 'cream', 'held'), ALL = [...LAN, TA, TB];
 for (const L of ALL) L.crowd = 1 / (1 + 0.5 * ALL.filter(o => o !== L && Math.hypot(o.x - L.x, o.z - L.z) < 3).length);      // where several hang together each gives less, so the middle is not bleached
@@ -335,7 +336,7 @@ const other = w => (w === 'dolly' ? 'polly' : 'dolly');
    beforehand. So: lighting the lanterns is the getting ready. The picture is painted only while the dusk clock is in its mauve band (M0 to M1 of DUSK), every lantern is lit, and both girls stand still
    in their places; POSE_S seconds of that finish it. If the band passes first, the light has gone for today: the clock goes back to late afternoon (the lanterns stay lit, the canvas keeps what it has)
    and there is another evening. Nothing here is sent over the link: each device works it out from the lanterns, the dusk clock and where the two girls are, and the host alone ends the level. */
-const M0 = 0.5, M1 = 0.72, POSE_S = 8, RINGS = {}; let paint = 0, evening = 1, poseNag = 0, wasMauve = false, wasAll = false, prevDusk = 0, paintedThisEve = false;
+const M0 = 0.5, M1 = 0.72, POSE_S = 4, RINGS = {}; let paint = 0, evening = 1, poseNag = 0, wasMauve = false, wasAll = false, prevDusk = 0, paintedThisEve = false;
 const mauveNow = () => duskT >= M0 * DUSK && duskT < M1 * DUSK;
 for (const w of ['dolly', 'polly']) { const m = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.72, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffe2a8', transparent: true, opacity: 0, depthWrite: false, depthTest: false, fog: false })); m.position.set(SPOT[w].x, ground(SPOT[w].x, SPOT[w].z) + 0.08, SPOT[w].z); m.renderOrder = 7; scene.add(m); RINGS[w] = m; }
 const me = { x: 0, z: 0, y: 0, vy: 0, yaw: 0, air: false, ph: 0, speed: 0, lean: 0 }, keys = new Set(), stick = { id: null, x0: 0, y0: 0, dx: 0, dy: 0 }, held = { jump: false };
@@ -370,7 +371,7 @@ function reset() {
 function begin() {
   SND.start({ chords: [[38, 57, 62, 66, 69], [43, 55, 59, 62, 67], [45, 57, 61, 64, 69], [47, 54, 59, 62, 66]], scale: [62, 64, 66, 69, 71, 74, 76, 78, 81, 83, 86] }); SND.setMuted(muted); reset(); SC.start(); state = 'play';
   $('title').classList.add('hidden'); $('end').classList.add('hidden'); $('lan').classList.remove('hidden'); clearTimeout(waitTimer);
-  note(matchMedia('(pointer: coarse)').matches ? 'drag to run and turn · second finger to leap, hold to float · stand by a lantern to light it' : 'arrow keys to run and turn · space to leap, hold to float · stand by a lantern to light it', 9);
+  note(matchMedia('(pointer: coarse)').matches ? 'drag to run and turn · second finger to leap, hold to float' : 'arrow keys to run and turn · space to leap, hold to float', 9);
   setTimeout(() => { if (state === 'play') say(painter, 'Everything ready before the light comes! Quick, the lanterns!', 4.5); }, 1400);
 }
 function startEnd(why) { if (state !== 'play' && state !== 'portrait') return; if (state === 'portrait') { $('melt').classList.remove('show', 'quick'); document.body.classList.remove('melting', 'quick'); $('plate').classList.remove('show'); $('melt').src = 'images/carnation.jpg'; }
@@ -452,7 +453,7 @@ function update(dt) {
     if (playing) for (const L of LAN) { if (L.lit) continue; const d = Math.hypot(L.x - me.x, L.z - me.z); if (d < nd) { nd = d; near = L; }
       if (L.high && d < 2.6 && !hintHigh && !me.air) { hintHigh = true; note('This one hangs high. Leap for it!', 4); } }
     if (playing) for (const L of LAN) { if (L.lit) continue;                                      // one flame, one lantern: only the nearest takes it
-      if (L === near && (L.high ? nd < 1.7 && me.y - L.gy > 0.5 : nd < 1.6)) { L.prog += dt * (L.high ? 3.5 : 0.8); doing = 'light'; if (L.prog >= 1) lightUp(L.id, 'me'); } else L.prog = Math.max(0, L.prog - dt * 0.5); }
+      if (L === near && (L.high ? nd < 1.7 && me.y - L.gy > 0.5 : nd < 2.7)) { L.prog += dt * (L.high ? 3.5 : 6); doing = 'light'; if (L.prog >= 1) lightUp(L.id, 'me'); } else L.prog = Math.max(0, L.prog - dt * 0.5); }
     const sk = $('seek'); if (playing && near && nd > 5) { const b = Math.atan2(near.x - me.x, -(near.z - me.z)); sk.style.transform = `rotate(${wrap(b - me.yaw)}rad)`; sk.classList.add('show'); } else sk.classList.remove('show');
 
     // ---- the other sister
@@ -462,7 +463,7 @@ function update(dt) {
     // ---- the dusk and the breeze belong to the host; a guest follows her clock
     if (playing && authority() && !(mode === 'solo' && state === 'portrait')) {
       duskT += dt;
-      if (duskT > nextGust && gusts < 6 && DUSK - duskT > 20) { nextGust = duskT + rnd(16, 24); const pool = LAN.filter(L => L.lit && time - L.litAt > 8 && Math.hypot(L.x - me.x, L.z - me.z) > 3); if (pool.length && TOTAL - litCount() > 1) { const L = pool[Math.floor(rnd(0, pool.length))]; gusts++; blowOut(L.id); if (link && linked) link.send({ type: 'out', id: L.id }); } else gust = 1; }
+      if (duskT > nextGust && gusts < 0 && DUSK - duskT > 20) { nextGust = duskT + rnd(16, 24); const pool = LAN.filter(L => L.lit && time - L.litAt > 8 && Math.hypot(L.x - me.x, L.z - me.z) > 3); if (pool.length && TOTAL - litCount() > 1) { const L = pool[Math.floor(rnd(0, pool.length))]; gusts++; blowOut(L.id); if (link && linked) link.send({ type: 'out', id: L.id }); } else gust = 1; }
       const all = litCount() === TOTAL; if (all && !allLitAt) allLitAt = time; if (!all) allLitAt = 0;
       if (all && duskT < M0 * DUSK) duskT += dt * 6;                                                 /* all is ready beforehand: the afternoon runs on quickly to the light he is waiting for */
       if (duskT >= M1 * DUSK) { duskT = 0.3 * DUSK; nextGust = duskT + rnd(16, 24); }                 /* the light has gone for today: another evening (a guest's clock follows the host's as before) */
@@ -477,7 +478,7 @@ function update(dt) {
       if (m && allL && inMe && inSis) { paint = Math.min(1, paint + dt / POSE_S); if (!paintedThisEve) { paintedThisEve = true; SC.keep('mauve', { title: 'Evenings of mauve light: a few minutes of painting in each', emoji: '🏮' }); } }
       else if (m && allL && time > poseNag) { poseNag = time + 6; say(painter, inMe ? 'Where is your sister? To her place, quick!' : 'To your place among the lilies! It will not last.', 3.5); }
       for (const w of ['dolly', 'polly']) RINGS[w].material.opacity = allL ? (w === who ? 0.6 + 0.35 * Math.sin(time * 4) : 0.3) * (m ? 1 : 0.5) : 0;
-      const n = litCount(), pc = Math.round(paint * 100); let g = !allL ? (m ? `The light is right, and the lanterns are not ready! Light the rest (stand by each) · <b>${n} of ${TOTAL}</b>` : `Have everything ready before the mauve light comes: light the lanterns (stand by each) · <b>${n} of ${TOTAL}</b>`) : !m ? 'All ready. Go to your place among the lilies (the bright ring) and wait for the light' : `The mauve light! Stand still in your ring among the lilies while he paints · <b>${pc}%</b>`; if (evening > 1) g += ` · evening ${evening}`;
+      const n = litCount(), pc = Math.round(paint * 100); let g = !allL ? (m ? `Quick, the light is right! Lanterns: <b>${n} of ${TOTAL}</b>` : `Run past the lanterns to light them · <b>${n} of ${TOTAL}</b>`) : !m ? 'Now run to the bright ring' : `Stand still while he paints! <b>${pc}%</b>`; if (evening > 1) g += ` · evening ${evening}`;
       const e = $('goal'); e.style.display = 'block'; if (e.dataset.g !== g) { e.dataset.g = g; e.innerHTML = '➜ ' + g; }
     } else { RINGS.dolly.material.opacity = RINGS.polly.material.opacity = 0; $('goal').style.display = 'none'; }
 

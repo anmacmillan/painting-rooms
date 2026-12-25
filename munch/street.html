@@ -42,6 +42,7 @@
 
 <script src="../common/start.js"></script>
 <script src="../common/sound.js"></script>
+<script src="../common/run.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import { makeFigures } from '../common/figure.js';
@@ -348,6 +349,7 @@ const plate = (title, line) => { SC.award(title, null, title); $('plate').innerH
 const bubble = $('bubble'); function say(g, text, secs) { bubble.textContent = text; bubble.classList.add('show'); bubbleG = g; bubbleT = time + (secs || 3.5); }
 // points: the paintings first, then what lies on the road and the ditchs to leap (common/score.js)
 const SC = makeScore({ THREE, scene, isHouse: inHouse, walkers, washing: false, key: 'munch', at, nearest: nearest, LEN, groundY: (x, z) => floorAt(x, z) ?? ground(x, z), blocked, paintings: 2, thing: 'krone', things: 'silver kroner', ditch: 'ditch', avoid: [S_SCREAM, S_PIER + 20], half: 3.4, ditches: [0.2, 0.62, 0.8] });
+const RN = RUN({ at, nearest: (x, z) => nearest(x, z), stops: () => [...(seenScream ? [] : [S_SCREAM]), LEN], brake: LEN - 3 });
 function reset() { const p = at(S_START); Object.assign(me, { x: p.x, z: p.z, yaw: Math.atan2(p.dx, -p.dz), vy: 0, air: false, speed: 0 }); me.y = ground(me.x, me.z); sisS = S_START + 16; tagged = false; railK = 0; wpT = 0; seenScream = false; endT = 0; night = 0; floorD = 0; feelNag = 0; lastS = 0; $('melt').classList.remove('quick'); document.body.classList.remove('quick'); $('melt').classList.remove('show'); document.body.classList.remove('melting'); camera.position.set(me.x - p.dx * 6, me.y + 3, me.z - p.dz * 6); $('plate').classList.remove('show'); }
 function begin() {
   SND.start({ chords: [[38, 57, 62, 65, 69], [34, 58, 62, 65, 70], [31, 55, 58, 62, 67], [33, 57, 61, 64, 69]], scale: [62, 65, 67, 69, 72, 74, 77, 79, 81, 84, 86] }); SND.setMuted(muted); reset(); SC.start(); state = 'play';
@@ -362,9 +364,9 @@ function update(dt) {
     meG.visible = true;
     let turn = (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') || keys.has('KeyQ') ? 1 : 0) + stick.dx, go = (keys.has('ArrowUp') || keys.has('KeyW') || keys.has('KeyZ') ? 1 : 0) - (keys.has('ArrowDown') || keys.has('KeyS') ? 0.5 : 0) - stick.dy;
     turn = clamp(turn, -1, 1); go = clamp(go, -0.5, 1); if (state !== 'play') { turn = 0; go = 0; }
-    me.yaw += turn * 2.3 * dt * (me.air ? 0.6 : 1);
+    const rb = RN.step(me, turn, go, dt, state === 'play'); me.yaw += turn * rb.turn * 2.3 * dt * (me.air ? 0.6 : 1) + rb.yaw;
     const fx = Math.sin(me.yaw), fz = -Math.cos(me.yaw), slope = (ground(me.x, me.z) - ground(me.x + fx * 2, me.z + fz * 2)) / 2, top = (9.5 + clamp(slope * 60, 0, 7)) * (1 - 0.15 * dread);      /* fear drags at her feet; calm, she flies */
-    me.speed += (go * top - me.speed) * Math.min(1, dt * (me.air ? 0.8 : 3.2));
+    me.speed += (go * top * rb.k - me.speed) * Math.min(1, dt * (me.air ? 0.8 : 3.2));
     let nx = me.x + fx * me.speed * dt, nz = me.z + fz * me.speed * dt;
     if (blocked(nx, nz)) { const mx = nx - me.x, mz = nz - me.z; let ok = false;      // slide along whatever is in the way
       for (const a of [0.45, -0.45, 0.9, -0.9, 1.3, -1.3, 1.5, -1.5]) { const c = Math.cos(a), sn = Math.sin(a), k = Math.max(0.25, c), tx = me.x + (mx * c - mz * sn) * k, tz = me.z + (mx * sn + mz * c) * k; if (!blocked(tx, tz)) { nx = tx; nz = tz; ok = true; break; } }
@@ -386,7 +388,7 @@ function update(dt) {
     // the sisters: always a little ahead, waiting if she falls behind, until the pier
     const sEnd = LEN - 1.5, gap = sisS - prog.s;
     if (state === 'play') {
-      const want = sisS >= sEnd ? 0 : gap < 9 ? 12.5 : gap < 20 ? 8.5 : gap < 34 ? 3.5 : 0; sisV += (want - sisV) * Math.min(1, dt * 2.5); sisS = Math.min(sEnd, sisS + sisV * dt); sisPh += dt * (2 + sisV * 0.95);
+      const want = sisS >= sEnd ? 0 : (gap < 9 ? 12.5 : gap < 20 ? 8.5 : gap < 34 ? 3.5 : 0) * rb.k; sisV += (want - sisV) * Math.min(1, dt * 2.5); sisS = Math.min(sEnd, sisS + sisV * dt); sisPh += dt * (2 + sisV * 0.95);
       if (want === 0 && sisS < sEnd && time > hop) { hop = time + 5; say(sisA, ['Come on, slowcoach!', 'We are waiting!', 'This way!'][Math.floor(rnd(0, 3))], 2.5); }
     }
     [sisA, sisB].forEach((g, i) => {
@@ -409,7 +411,7 @@ function update(dt) {
     const dScr = Math.hypot(me.x - screamer.position.x, me.z - screamer.position.z);
     if (state === 'play' && !seenScream && ((dScr < 3.6 && dread > 0.8) || prog.s > S_SCREAM + 1.5)) { state = 'scream'; seenScream = true; wpT = 0; me.speed = 0; $('melt').src = 'scream.jpg'; $('melt').classList.add('quick'); document.body.classList.add('quick'); bubble.classList.remove('show'); SND.whoosh(0.1); }
     if (state === 'scream') {
-      wpT += dt;
+      wpT += dt; if (RUN.tap() && wpT > 2.7 && wpT < 7.0) wpT = 7.0;      /* a tap puts the picture away */
       if (wpT > 2.4 && wpT < 2.5) plate('The Scream', 'Edvard Munch, 1893 · National Museum, Oslo');
       if (wpT > 3.4 && wpT < 7.0) { $('melt').classList.add('show'); document.body.classList.add('melting'); }
       if (wpT > 7.0) { $('melt').classList.remove('show'); document.body.classList.remove('melting'); $('plate').classList.remove('show'); }
@@ -465,7 +467,7 @@ function update(dt) {
   scene.fog.color.copy(C('#a8674a')).lerp(C('#16264c'), n); scene.fog.near = mix(120, 40, n); scene.fog.far = mix(1500, 520, n);
   for (const m of litWindows) m.color.setScalar(mix(0.55, 1.25, n)); for (const l of lamps) { l.glow.material.opacity = 0.15 + 0.85 * n; }
   const near = lamps.map(l => [Math.hypot(l.x - me.x, l.z - me.z), l]).sort((a, b) => a[0] - b[0]); lampLights.forEach((L, i) => { if (near[i]) { L.position.set(near[i][1].x, near[i][1].y - 0.4, near[i][1].z); L.intensity = 60 * n; } else L.intensity = 0; });
-  { let g = null; if (state === 'play') g = !seenScream ? (goalS < S_SCREAM - 45 ? 'Run after your sisters, down the road' : 'The sky is as frightened as you are. Go right up to the figure on the road, if you dare') : floorD > 0 ? (sisS >= LEN - 1.5 ? 'Stop running and stand still beside your sisters at the rail, until the world lies still' : 'You have brought the fear with you: the road bends and the colours burn. Catch your sisters and keep close to steady it') : 'Calm now, and the land is calm. To the rail with your sisters';
+  { let g = null; if (state === 'play') g = !seenScream ? (goalS < S_SCREAM - 45 ? 'Catch your sisters!' : 'Go right up to the figure… if you dare') : floorD > 0 ? (sisS >= LEN - 1.5 ? 'Stand still beside your sisters' : 'Run! Catch your sisters') : 'To the pier, with your sisters';
     const e = $('goal'); e.style.display = g ? 'block' : 'none'; if (g && e.dataset.g !== g) { e.dataset.g = g; e.textContent = '➜ ' + g; } }
   guide.update(me, at(sisS), state === 'play');
   SND.update(0.3 + 0.4 * Math.min(1, Math.abs(me.speed) / 12), clamp(dread * 0.9 + Math.max(0, Math.abs(me.speed) - 10) * 0.06 + (me.air ? 0.2 : 0), 0, 1));
@@ -488,7 +490,7 @@ const lift = e => { if (e.pointerId === stick.id) { stick.id = null; stick.dx = 
 cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift);
 $('bMute').addEventListener('click', () => { muted = !muted; $('waves').style.display = muted ? 'none' : ''; SND.setMuted(muted); });
 $('start').addEventListener('click', begin); $('again').addEventListener('click', begin); document.addEventListener('gesturestart', e => e.preventDefault());
-window.__road = { feel: { get dread() { return dread; }, get floor() { return floorD; }, get seen() { return seenScream; }, see() { seenScream = true; }, get sis() { return [sisA.position.x, sisA.position.z, sisS]; }, S_SCREAM }, dbg: { walkers, screamer, camera, THREE }, get state() { return state; }, me, begin, world: { found: new Set() }, go(x, z) { me.x = x; me.z = z; me.speed = 0; const r = nearest(x, z); sisS = Math.min(LEN - 1.5, r.s + 14); }, face(a) { me.yaw = a; },
+window.__road = { dbgS: () => nearest(me.x, me.z).s, feel: { get dread() { return dread; }, get floor() { return floorD; }, get seen() { return seenScream; }, see() { seenScream = true; }, get sis() { return [sisA.position.x, sisA.position.z, sisS]; }, S_SCREAM }, dbg: { walkers, screamer, camera, THREE }, get state() { return state; }, me, begin, world: { found: new Set() }, go(x, z) { me.x = x; me.z = z; me.speed = 0; const r = nearest(x, z); sisS = Math.min(LEN - 1.5, r.s + 14); }, face(a) { me.yaw = a; },
   places: { road: [at(S_SCREAM - 16).x, at(S_SCREAM - 16).z], scream: [at(S_SCREAM - 5).x, at(S_SCREAM - 5).z], walkers: [at(S_VILLAGE - 30).x, at(S_VILLAGE - 30).z], street: [at(S_VILLAGE + 40).x, at(S_VILLAGE + 40).z], street2: [at(S_PIER - 50).x, at(S_PIER - 50).z], pier: [at(S_PIER + 20).x, at(S_PIER + 20).z], end: [at(LEN - 8).x, at(LEN - 8).z] }, route: s => at(s), LEN };
 </script>
 </body>

@@ -43,6 +43,7 @@
 
 <script src="../common/start.js"></script>
 <script src="../common/sound.js"></script>
+<script src="../common/run.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import { rnd, clamp, sstep, mix } from '../common/world.js';
@@ -454,6 +455,7 @@ const END = { F: F_END, boy: [-5.2, -4.6], man: [-3.4, -5.6], look: [0, 6], cam:
 const STAGES = [WAY.terrace, WAY.yh, WAY.cafe, END]; END.s = LEN;
 const SC = makeScore({ THREE, scene, key: 'vangogh', at, nearest: (x, z) => nearest(x, z, progS), LEN, groundY: hAt, blocked, isHouse: inBlock, walkers, slops: false, paintings: 4, thing: 'franc', things: 'francs', ditch: 'gutter', avoid: [S_TER, S_YH, S_CAFE, LEN - 6], half: 1.9, ditchColor: '#16306a', lipColor: '#8a86a0',
   ditches: [0.2, 0.42, 0.66], hurdles: [0.12, 0.3, 0.52, 0.72] });
+const RN = RUN({ at, nearest: (x, z) => nearest(x, z, progS), stops: () => [...(seen.terrace ? [] : [S_TER]), ...(seen.cafe ? [] : [S_CAFE]), S_END] });
 function reset() { for (const l of CAN) setLamp(l, false); litN = 0; endNeed = 0; lampNag = 0; atEnd = false; const p = at(S_START); Object.assign(me, { x: p.x, z: p.z, yaw: Math.atan2(p.dx, -p.dz), vy: 0, air: false, speed: 0, y: LAND }); pS = S_TER + 1; pV = 0; endT = 0; { const [x, z] = F_TER.P(...WAY.terrace.man); painter.position.set(x, LAND, z); painter.rotation.y = F_TER.ang(0, 1); } wp = null; seen = {}; progS = S_START;
   { const [x, z] = side(p, -1.2, 1.3); postman.position.set(x, LAND, z); postman.rotation.y = Math.atan2(p.x - x, p.z - z); FIG.pose(postman, 0, 0); T(postman, 'upperarmR', -60, 0, -10); T(postman, 'forearmR', -40); }
   camera.position.set(me.x - p.dx * 6, me.y + 3, me.z - p.dz * 6); $('plate').classList.remove('show'); $('melt').classList.remove('show', 'slow', 'quick'); document.body.classList.remove('melting', 'quick'); }
@@ -471,8 +473,8 @@ function update(dt) {
     meG.visible = painter.visible = postman.visible = true;
     let turn = (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') || keys.has('KeyQ') ? 1 : 0) + stick.dx, go = (keys.has('ArrowUp') || keys.has('KeyW') || keys.has('KeyZ') ? 1 : 0) - (keys.has('ArrowDown') || keys.has('KeyS') ? 0.5 : 0) - stick.dy;
     turn = clamp(turn, -1, 1); go = clamp(go, -0.5, 1); if (state !== 'play') { turn = 0; go = 0; }
-    me.yaw += turn * 2.3 * dt * (me.air ? 0.6 : 1); const fx = Math.sin(me.yaw), fz = -Math.cos(me.yaw);
-    me.speed += (go * 10 - me.speed) * Math.min(1, dt * (me.air ? 0.8 : 3.2)); let nx = me.x + fx * me.speed * dt, nz = me.z + fz * me.speed * dt;
+    const rb = RN.step(me, turn, go, dt, state === 'play'); me.yaw += turn * rb.turn * 2.3 * dt * (me.air ? 0.6 : 1) + rb.yaw; const fx = Math.sin(me.yaw), fz = -Math.cos(me.yaw);
+    me.speed += (go * 10 * rb.k - me.speed) * Math.min(1, dt * (me.air ? 0.8 : 3.2)); let nx = me.x + fx * me.speed * dt, nz = me.z + fz * me.speed * dt;
     if (blocked(nx, nz)) { const mx = nx - me.x, mz = nz - me.z; let ok = false;      // slide along whatever is in the way
       for (const a of [0.45, -0.45, 0.9, -0.9, 1.3, -1.3]) { const c = Math.cos(a), sn = Math.sin(a), tx = me.x + (mx * c - mz * sn) * c, tz = me.z + (mx * sn + mz * c) * c; if (!blocked(tx, tz)) { nx = tx; nz = tz; ok = true; break; } }
       if (!ok) { nx = me.x; nz = me.z; me.speed *= 0.5; } }
@@ -487,12 +489,12 @@ function update(dt) {
     if (SC.update(dt, me, state === 'play', time)) me.speed *= 0.2;
     const progOld = progS; let prog = nearest(me.x, me.z, progS); progS = prog.s;
     if (state === 'play' && !seen.terrace && prog.s > S_TER + 24 && prog.s > progOld) { me.x = ox; me.z = oz; me.speed = 0; prog = nearest(ox, oz, progOld); progS = prog.s; if (time > lampNag) { lampNag = time + 6; say(painter, 'Camille! Not yet. Light the café’s lantern for me first.', 4); } }      /* he is not let past the café until its lantern burns */
-    if (state === 'play' && me.air && me.y > LAND + 0.4) for (const l of CAN) if (!l.lit && Math.hypot(l.x - me.x, l.z - me.z) < (l === GREAT ? 6.5 : 3.4)) light(l);
+    if (state === 'play') for (const l of CAN) if (!l.lit && Math.hypot(l.x - me.x, l.z - me.z) < (l === GREAT ? 14 : l === JET ? 3.6 : 5.2)) light(l);      /* they catch as he runs past: no leap needed */
 
     // the painter: at his easel when the boy finds him, then off ahead with it on his back to the next place. He waits if the boy falls behind
     pack.visible = true;
     if (state === 'play') {
-      const next = !seen.terrace ? S_TER + 1 : !seen.yh ? S_YH - 2 : !seen.cafe ? S_CAFE + 1 : LEN - 5, gap = pS - prog.s, want = pS >= next ? 0 : gap < 5 ? 11.6 : gap < 10 ? 8.5 : gap < 20 ? 3.4 : 0;
+      const next = !seen.terrace ? S_TER + 1 : !seen.yh ? S_YH - 2 : !seen.cafe ? S_CAFE + 1 : LEN - 5, gap = pS - prog.s, want = pS >= next ? 0 : (gap < 5 ? 11.6 : gap < 10 ? 8.5 : gap < 20 ? 3.4 : 0) * rb.k;
       pV += (want - pV) * Math.min(1, dt * 2.5); pS = Math.min(next, pS + pV * dt); pPh += dt * (2 + pV * 0.9);
       if (!seen.terrace) { stand(painter, F_TER, WAY.terrace.man, WAY.terrace.look, Math.min(1, dt * 4)); FIG.pose(painter, 0, 0); atEasel(painter); pack.visible = false; }      // the first time, he is already there and working
       else { const p = at(pS), [px, pz] = side(p, 0, inHouse(...side(p, 0, -1.6)) ? 0.3 : -0.9); painter.position.x += (px - painter.position.x) * Math.min(1, dt * 8); painter.position.z += (pz - painter.position.z) * Math.min(1, dt * 8);
@@ -502,7 +504,7 @@ function update(dt) {
     for (const k in EASELS) EASELS[k].visible = k === 'terrace' ? !seen.terrace || (wp && wp.key === 'terrace') : (wp && wp.easel === k) || (k === 'end' && (state === 'tableau' || state === 'done'));
     // waypoints: the scene is set as the painting, the view takes the painter's place, melts into the picture, and lets the boy go
     for (const k in WAY) if (state === 'play' && !seen[k] && (k === 'terrace' ? GREAT.lit : prog.s > WAY[k].s - 5 && prog.s < WAY[k].s + 7)) { state = 'way'; wp = WAY[k]; wp.key = k; seen[k] = true; wpT = 0; me.speed = 0; $('melt').src = wp.img; $('melt').classList.toggle('quick', !!wp.quick); document.body.classList.toggle('quick', !!wp.quick); bubble.classList.remove('show'); SND.whoosh(0.07); }
-    if (state === 'way') { wpT += dt; if (window.__road.holdStage) wpT = Math.min(wpT, 2.6); const k = Math.min(1, dt * 2.5), q = wp.quick, t0 = q ? 2.4 : 3.0, t1 = q ? 3.6 : 4.8, t2 = q ? 7.6 : 10.2, t3 = q ? 9.2 : 12.2;
+    if (state === 'way') { wpT += dt; if (window.__road.holdStage) wpT = Math.min(wpT, 2.6); const k = Math.min(1, dt * 2.5), q = wp.quick, t0 = q ? 1.4 : 1.8, t1 = q ? 2.4 : 3.0, t2 = q ? 5.8 : 7.0, t3 = q ? 6.8 : 8.0; if (RUN.tap() && wpT > t0 + 0.2 && wpT < t2) wpT = t2;      /* a tap puts the picture away */
       stand(meG, wp.F, wp.boy, wp.look, k); me.x = meG.position.x; me.z = meG.position.z; me.y = LAND; stand(painter, wp.F, wp.man, wp.look, k); FIG.pose(painter, 0, 0); atEasel(painter); pack.visible = false;
       if (wpT > t0 && wpT < t0 + 0.1) plate(wp.title, wp.line); if (wpT > t1 && wpT < t2) { $('melt').classList.add('show'); document.body.classList.add('melting'); }
       if (wpT > t2) { $('melt').classList.remove('show'); document.body.classList.remove('melting'); $('plate').classList.remove('show'); }
@@ -548,10 +550,10 @@ function update(dt) {
   { const full = state !== 'play' || litN >= NEED || (atEnd && JET.lit && litN >= endNeed), want = full ? 1 : litN / NEED; nightK += (want - nightK) * Math.min(1, dt * 1.4); post.uniforms.uNight.value = nightK; }      /* each lamp brings the colour into the whole night */
   { let tgt = null, g = null; const touch = matchMedia('(pointer: coarse)').matches, leap = touch ? 'leap with a second finger' : 'leap with space';
     if (state === 'play') { const p = at(progS), un = CAN.filter(l => !l.lit), by = (a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z);
-      if (!GREAT.lit) { tgt = GREAT; g = `The night is black and he will not paint black. Run under the café’s great lantern and ${leap} to light it`; }
-      else if (atEnd && !JET.lit) { tgt = JET; g = `He paints by gaslight: ${leap} beside the gas jet by his easel`; }
-      else if (atEnd && litN < endNeed) { tgt = un.sort(by)[0] || null; const n = endNeed - litN; g = `Still too black to paint. Go back along the bank and light <b>${n}</b> more lamp${n === 1 ? '' : 's'}`; }
-      else { tgt = un.filter(l => (l.x - me.x) * p.dx + (l.z - me.z) * p.dz > -4 && Math.hypot(l.x - me.x, l.z - me.z) < 46 && l !== JET).sort(by)[0] || null; g = atEnd ? 'Light enough to paint by. Back to the painter on the river bank' : litN < NEED ? `Light the gas as you run (${leap} beside a lamp): yellow against the dark turns the night blue · <b>${litN} of ${NEED}</b>` : 'A night without black! Follow the painter to the river'; } }
+      if (!GREAT.lit) { tgt = GREAT; g = `Too dark to paint! Run under the café’s great lantern`; }
+      else if (atEnd && !JET.lit) { tgt = JET; g = `Light the gas jet by his easel`; }
+      else if (atEnd && litN < endNeed) { tgt = un.sort(by)[0] || null; const n = endNeed - litN; g = `Light <b>${n}</b> more lamp${n === 1 ? '' : 's'} along the bank`; }
+      else { tgt = un.filter(l => (l.x - me.x) * p.dx + (l.z - me.z) * p.dz > -4 && Math.hypot(l.x - me.x, l.z - me.z) < 46 && l !== JET).sort(by)[0] || null; g = atEnd ? 'Back to the painter!' : litN < NEED ? `Run past the lamps to light them · <b>${litN} of ${NEED}</b>` : 'To the river, with the painter!'; } }
     lampMark.visible = !!tgt; if (tgt) { lampMark.position.set(tgt.x, tgt.y + 0.95 + 0.14 * Math.sin(time * 4), tgt.z); lampMark.rotation.y = time * 1.5; }
     const e = $('goal'); e.style.display = g ? 'block' : 'none'; if (g && e.dataset.g !== g) { e.dataset.g = g; e.innerHTML = '➜ ' + g; } }
   guide.update(me, painter.position, state === 'play');
@@ -577,7 +579,7 @@ const lift = e => { if (e.pointerId === stick.id) { stick.id = null; stick.dx = 
 cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift);
 $('bMute').addEventListener('click', () => { muted = !muted; $('waves').style.display = muted ? 'none' : ''; SND.setMuted(muted); });
 $('start').addEventListener('click', begin); $('again').addEventListener('click', begin); document.addEventListener('gesturestart', e => e.preventDefault());
-window.__road = { get state() { return state; }, me, begin, freeze(f) { camHold = f; }, hAt, FRONTS, world: { found: new Set() }, go(x, z, s) { me.x = x; me.z = z; me.speed = 0; progS = s != null ? s : nearest(x, z).s; pS = Math.min(LEN - 5, progS + 7); meG.position.set(x, LAND, z); const q = at(pS); painter.position.set(q.x, LAND, q.z); }, face(a) { me.yaw = a; }, see(k) { seen[k] = true; },
+window.__road = { dbgS: () => progS, get state() { return state; }, me, begin, freeze(f) { camHold = f; }, hAt, FRONTS, world: { found: new Set() }, go(x, z, s) { me.x = x; me.z = z; me.speed = 0; progS = s != null ? s : nearest(x, z).s; pS = Math.min(LEN - 5, progS + 7); meG.position.set(x, LAND, z); const q = at(pS); painter.position.set(q.x, LAND, q.z); }, face(a) { me.yaw = a; }, see(k) { seen[k] = true; },
   places: {}, route: s => at(s), LEN, S: { terrace: S_TER, yh: S_YH, cafe: S_CAFE, gate: S_GATE, end: S_END }, F: { terrace: F_TER, yh: F_YH, cafe: F_CAFE, end: F_END }, WAY, END, LIGHT, holdStage: false, lamps: { get CAN() { return CAN; }, GREAT, JET, NEED, get lit() { return litN; }, get endNeed() { return endNeed; }, get atEnd() { return atEnd; }, light }, dbg: { lovers, camera, painter, meG, walkers, LAMPS, post, THREE, scene }, probe: (x, z) => ({ house: inHouse(x, z), water: inWater(x, z), f: floorAt(x, z), d: +nearest(x, z).d.toFixed(1) }) };
 </script>
 </body>

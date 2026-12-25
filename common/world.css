@@ -73,3 +73,7 @@ button.go { margin-top:1.2em; font:inherit; font-size:clamp(17px,2.4vw,22px); co
 
 /* the map sits top left, as in Starry Nightrider; on a phone it is smaller and the street name drops below it */
 @media (max-width:620px) { #minimap { width:104px; height:104px; } #pointer { top:calc(max(12px, env(safe-area-inset-top)) + 112px); } }
+
+/* on an iPad the score sits at the right: the place name moves clear of it, beside the little map */
+@media (max-width:1240px) { #pointer { left:calc(max(12px, env(safe-area-inset-left)) + 176px); transform:none; max-width:calc(100vw - 660px); overflow:hidden; } #pointer b { display:none; } }
+@media (max-width:900px) { #pointer { display:none; } }

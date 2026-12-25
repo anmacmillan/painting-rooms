@@ -43,6 +43,7 @@
 
 <script src="../common/start.js"></script>
 <script src="../common/sound.js"></script>
+<script src="../common/run.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import { rnd, clamp, sstep, mix } from '../common/world.js';
@@ -615,6 +616,7 @@ const POTS = [{ id: 'pot_blue', name: 'pot of blue', col: '#2456a8', emoji: '�
 const goalEl = document.createElement('div'); goalEl.id = 'goal'; goalEl.style.cssText = 'position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:6;max-width:92vw;padding:.45em 1.1em;border-radius:999px;background:rgba(241,232,214,.94);color:#1c2a44;border:1.5px solid #1c2a44;font:600 clamp(15px,2vw,21px) "Iowan Old Style",Palatino,Georgia,serif;text-align:center;pointer-events:none;display:none'; document.body.appendChild(goalEl);
 let potNag = 0;
 const phidAt = st => { const [x, z] = st.P(0.5 + st.man[0] * 1 + (st.man[0] < 0 ? -0.5 : 0.5), st.man[1]); return [x, z]; };
+const RN = RUN({ at, nearest: (x, z) => nearest(x, z, progS), stops: () => [STAGES[Math.min(stageI, STAGES.length - 1)].s] });
 function reset() { const p = at(S_START); Object.assign(me, { x: p.x, z: p.z, yaw: Math.atan2(p.dx, -p.dz), vy: 0, air: false, speed: 0, y: hAt(p.x, p.z) }); progS = S_START; stageI = 0; wp = null; wobble = bump = 0; for (const q of POTS) { q.have = false; q.told = false; q.pot.visible = q.top.visible = true; } goalEl.style.display = 'none';
   for (const st of STAGES) { st.seen = false; st.k = st.stone = st.bare = 0; st.slab.visible = false; for (const a of st.actors) { petrify(a, false); a.H.scale.set(1, 1, 1); } }
   for (const w of walkers) w.s = w.s0; for (const h of herd) { h.s = h.s0; h.leapt = false; } for (const q of PASSES) q.state = 'wait'; squad.forEach(h => h.visible = false); chariot.visible = false; team.forEach(h => h.visible = false);
@@ -636,9 +638,9 @@ function update(dt) {
     phid.visible = marshal.visible = true; Hme.visible = !(state === 'way' && !wp.end && wpT > 1.2);
     let turn = (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') || keys.has('KeyQ') ? 1 : 0) + stick.dx, go = (keys.has('ArrowUp') || keys.has('KeyW') || keys.has('KeyZ') ? 1 : 0) - (keys.has('ArrowDown') || keys.has('KeyS') ? 0.5 : 0) - stick.dy;
     turn = clamp(turn, -1, 1); go = clamp(go, -0.5, 1); if (state !== 'play') { turn = 0; go = 0; }
-    me.yaw += turn * 2.3 * dt * (me.air ? 0.6 : 1); const fx = Math.sin(me.yaw), fz = -Math.cos(me.yaw);
+    const rb = RN.step(me, turn, go, dt, state === 'play'); me.yaw += turn * rb.turn * 2.3 * dt * (me.air ? 0.6 : 1) + rb.yaw; const fx = Math.sin(me.yaw), fz = -Math.cos(me.yaw);
     const slope = (hAt(me.x + fx * 2, me.z + fz * 2) - hAt(me.x, me.z)) / 2, top = 10 * clamp(1 - slope * 1.1, 0.62, 1.1);      // the hill takes something off her pace
-    me.speed += (go * top - me.speed) * Math.min(1, dt * (me.air ? 0.8 : 3.2)); let nx = me.x + fx * me.speed * dt, nz = me.z + fz * me.speed * dt;
+    me.speed += (go * top * rb.k - me.speed) * Math.min(1, dt * (me.air ? 0.8 : 3.2)); let nx = me.x + fx * me.speed * dt, nz = me.z + fz * me.speed * dt;
     { const q = POTS[stageI]; if (state === 'play' && q && !q.have) { const s1 = nearest(nx, nz, progS).s; if (s1 > STAGES[stageI].s - 9 && s1 > progS) { nx = me.x; nz = me.z; me.speed *= 0.3; if (time > potNag) { potNag = time + 5; warn(`The painters cannot begin without the ${q.name}. Go back for it!`, 3.2); } } } }      /* she cannot come up to a block, or pass it, without its colour */
     if (blocked(nx, nz)) { const mx = nx - me.x, mz = nz - me.z; let ok = false;
       for (const a of [0.45, -0.45, 0.9, -0.9, 1.3, -1.3]) { const c = Math.cos(a), sn = Math.sin(a), tx = me.x + (mx * c - mz * sn) * c, tz = me.z + (mx * sn + mz * c) * c; if (!blocked(tx, tz)) { nx = tx; nz = tz; ok = true; break; } }
@@ -707,18 +709,19 @@ function update(dt) {
     // ---- the stagings
     const next = STAGES[stageI];
     /* the teaching: fetch the colour for the next block from the wayside, and carry it up */
-    { const q = POTS[stageI]; let g = state !== 'play' ? null : 'Take your place before the temple, at the head of the procession';
+    { const q = POTS[stageI]; let g = state !== 'play' ? null : 'To the temple!';
       if (q && state === 'play') { const dq = Math.hypot(me.x - q.x, me.z - q.z), back = prog.s - q.s;
-        if (!q.have) { g = back > 12 ? `The painters need the ${q.name}. Go back down the road for it: ${Math.round(dq)} m behind you` : `Fetch the ${q.name} from the colour-grinder by the road: ${Math.round(dq)} m`;
+        if (!q.have) { g = back > 12 ? `The ${q.name} is behind you: ${Math.round(dq)} m` : `Fetch the ${q.name}: ${Math.round(dq)} m`;
           if (!q.told && dq < 16) { q.told = true; say(q.man, 'Here, child! The painters up the road are waiting for this.', 3.6); }
-          if (dq < 4.6 || (back >= -1.5 && back < 10)) { q.have = true; q.pot.visible = q.top.visible = false; SC.keep(q.id, { title: q.title, emoji: q.emoji }); SC.gain(30, q.got); say(q.man, q.line, 6.5); g = `Carry the ${q.name} up to the painters at ${q.where}`; } }
-        else g = `Carry the ${q.name} up to the painters at ${q.where}`; }
+          if (dq < 4.6 || (back >= -1.5 && back < 10)) { q.have = true; q.pot.visible = q.top.visible = false; SC.keep(q.id, { title: q.title, emoji: q.emoji }); SC.gain(30, q.got); say(q.man, q.line, 6.5); g = `Take the ${q.name} to the painters`; } }
+        else g = `Take the ${q.name} to the painters`; }
       POTS.forEach((o, i) => { o.halo.visible = i === stageI && !o.have && state === 'play'; o.halo.scale.setScalar(1.6 * (1 + 0.2 * Math.sin(time * 4.2)) * (i === stageI && prog.s > o.s + 12 ? 2.2 : 1)); o.man.visible = Math.abs(o.s - prog.s) < 110; });
       goalEl.style.display = g ? 'block' : 'none'; if (g && goalEl.textContent !== '➜ ' + g) goalEl.textContent = '➜ ' + g; }
     if (next && state === 'play' && (next.end ? prog.s > LEN - 5 : POTS[stageI].have && prog.s > next.s - 6 && prog.s < next.s + 8)) { state = 'way'; wp = next; next.seen = true; wpT = 0; me.speed = 0; $('melt').src = wp.img; bubble.classList.remove('show'); $('warn').classList.remove('show'); SND.whoosh(0.07); wp.slab.visible = true; for (const q of PASSES) if (q.state === 'ride' || q.state === 'on') { q.state = 'done'; squad.forEach(h => h.visible = false); team.forEach(h => h.visible = false); chariot.visible = false; } }
     for (const st of STAGES) { const act = st === wp, d = Math.abs(st.s - prog.s); if (!act && d > 110) { for (const a of st.actors) if (!a.me) a.H.visible = false; continue; }
       for (const a of st.actors) { if (a.me) continue; a.H.visible = true; const k = act ? sstep(0, 2.2, wpT) : 0, y = mix(hAt(a.idleAt[0], a.idleAt[1]), st.y0 + (a.lift || 0), k); a.H.position.set(mix(a.idleAt[0], a.slot[0], k), y, mix(a.idleAt[1], a.slot[1], k)); poseActor(a, act && k > 0.05 && k < 0.95); } }
-    if (state === 'way') { const st = wp, E = st.end ? 5.5 : 0; wpT += dt; const hold = window.__road.holdStage; if (hold) wpT = Math.min(wpT, E + (hold === 2 ? 6.3 : 4.3));
+    if (state === 'way') { const st = wp, E = st.end ? 5.5 : 0; wpT += dt; if (RUN.tap() && !st.end && wpT > 4.8 && wpT < 11.2) wpT = 11.2;      /* a tap puts the picture away */
+      const hold = window.__road.holdStage; if (hold) wpT = Math.min(wpT, E + (hold === 2 ? 6.3 : 4.3));
       const t = wpT - E;      // the last staging opens on the temple front and the gold inside it, and only then draws up its five figures
       if (st.end) { const a = st.actors[0], k = sstep(0, 2.2, t); Hme.position.set(mix(me.x, a.slot[0], k), mix(me.y, st.y0, k), mix(me.z, a.slot[1], k)); Hme.rotation.y = st.ry; let d = a.yaw - meG.rotation.y + (k < 1 ? 0 : 0); if (k > 0) { if (!st._r) { st._r = true; meG.rotation.y = a.yaw; } } if (k >= 1) { me.x = a.slot[0]; me.z = a.slot[1]; me.y = st.y0; } T(meG, 'head', 0, 0, -30); cloth.visible = t > 1.6; }
       st.k = sstep(1.55, 2.45, t); st.blueM.opacity = st.edgeM.opacity = st.k; st.slab.visible = t > 1.50;
