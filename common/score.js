@@ -146,7 +146,7 @@ export function makeScore(o) {
   // the place, the year and who is playing; a tap on it sets or changes the nickname
   const who = hud.querySelector('#scWho'), L = LEVELS[lvl], paintWho = () => { who.textContent = (L ? `${L.place}, ${L.year}` : '') + ' · ' + (getName() || 'who is playing?'); };
   who.addEventListener('click', () => { pick().then(paintWho); }); paintWho(); const hN = hud.querySelector('.n'), hP = hud.querySelector('.p'), hC = hud.querySelector('.c');
-  const show = () => { hN.textContent = pts; hP.textContent = `${seen.size} of ${o.paintings} paintings`; hC.innerHTML = `${got} ${o.things || 'coins'}` + (gm() > 1 ? ` <span class="x">×${gm()}</span>` : '') + (power.wings > 0 ? ` <span class="x">🪽${Math.ceil(power.wings)}</span>` : '') + (power.laurel > 0 ? ` <span class="x">🌿${Math.ceil(power.laurel)}</span>` : ''); };
+  const show = () => { hN.textContent = pts; hP.textContent = `${seen.size} of ${o.paintings} ${o.works || 'paintings'}`; hC.innerHTML = `${got} ${o.things || 'coins'}` + (gm() > 1 ? ` <span class="x">×${gm()}</span>` : '') + (power.wings > 0 ? ` <span class="x">🪽${Math.ceil(power.wings)}</span>` : '') + (power.laurel > 0 ? ` <span class="x">🌿${Math.ceil(power.laurel)}</span>` : ''); };
   const fly = (txt, bad) => { const f = document.createElement('div'); f.className = 'scFly' + (bad ? ' bad' : ''); f.textContent = txt; f.style.left = (50 + (Math.random() - 0.5) * 14) + '%'; f.style.top = (30 + (Math.random() - 0.5) * 6) + '%'; document.body.appendChild(f); setTimeout(() => f.remove(), 1300); };
   const bump = (gain, quiet) => { hud.classList.remove('bump'); void hud.offsetWidth; hud.classList.add('bump'); if (!quiet) fly('+' + gain); };      /* single coins only bump the counter: a pile of numbers hid the picture */
   const chime = () => { if (!SND || !SND.bell) return; const k = Math.min(6, Math.floor(streak / 2)); SND.bell(5 + k, 0.075); SND.bell(7 + k, 0.07, 0.07); SND.bell(9 + k, 0.05, 0.15); };      // three quick rising notes, higher as the run of coins grows      // three quick rising notes: a coin taken
@@ -219,7 +219,7 @@ export function makeScore(o) {
     const end = document.getElementById('end'), again = document.getElementById('again'), card = document.createElement('p'); card.id = 'scCard';
     const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
     card.innerHTML = `<i>Level ${lvl + 1} of ${LEVELS.length}</i><br><b>${pts}</b> points${pts >= best && was.best ? ' · a new best!' : was.best ? ` · your best is ${best}` : ''}` +
-      `<small>${seen.size} of ${o.paintings} paintings · ${got} ${o.things || 'found'} · ${plural(leaps, 'clean leap')} · ${mm}:${ss}` + (bonus ? ` · +${bonus} for speed` : '') + `</small>` +
+      `<small>${seen.size} of ${o.paintings} ${o.works || 'paintings'} · ${got} ${o.things || 'found'} · ${plural(leaps, 'clean leap')} · ${mm}:${ss}` + (bonus ? ` · +${bonus} for speed` : '') + `</small>` +
       (total > pts ? `<small>All levels together: ${total}</small>` : '');
     end.insertBefore(card, end.firstChild); again.classList.add('second');
     let a = document.getElementById('scNext'); if (a) a.remove(); board(end, card, pts, secs);

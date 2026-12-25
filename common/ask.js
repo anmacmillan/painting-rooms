@@ -9,7 +9,7 @@ export const ASK = {
   caravaggio: ['What did Caravaggio love to paint?', 'Bright light in dark rooms', 'Tiny dots', 'Water lilies'],
   rubens: ['Which city was home to Rubens?', 'Antwerp', 'Edo', 'Athens'],
   delft: ['Which city did Vermeer live in?', 'Delft', 'Rome', 'Vienna'],
-  vermeer: ['What does Vermeer’s girl wear in her ear?', 'A pearl', 'A cherry', 'A bell'],
+  vermeer: ['Where does the light come from in Vermeer’s rooms?', 'A window on the left', 'A lamp', 'The fire'],
   piranesi: ['Were Piranesi’s prisons real?', 'No, he dreamed them up', 'Yes, he lived in one', 'Yes, on the moon'],
   nightmare: ['What is the “mare” in nightmare?', 'A spirit that sits on sleepers', 'A horse', 'A bad supper'],
   eylau: ['What was the weather at the battle of Eylau?', 'A snowstorm', 'A heatwave', 'A rainbow'],

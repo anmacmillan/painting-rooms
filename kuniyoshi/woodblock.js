@@ -111,6 +111,7 @@ export function makePlateMaterial(THREE, opts) {
     uMotionAmp:  sharedUniforms.uMotionAmp,
     uBlocks:     sharedUniforms.uBlocks,       /* float[5] printed progress 0..1 */
     uSweep:      sharedUniforms.uSweep,        /* float[5] baren wave frontier -0.25..1.35 */
+    tRub: sharedUniforms.tRub, uRubIdx: sharedUniforms.uRubIdx, uRubRes: sharedUniforms.uRubRes,
     uAlignIdx:   sharedUniforms.uAlignIdx,     /* -1 if none, else 0..4 */
     uRegOffset:  sharedUniforms.uRegOffset,    /* vec2 in global UV space */
     uSkullTrack: sharedUniforms.uSkullTrack,   /* vec2 target yaw/pitch */
@@ -212,7 +213,9 @@ export function makePlateMaterial(THREE, opts) {
     uniform float uOpaque, uTime, uAlignIdx;
     uniform float uBlocks[5];
     uniform float uSweep[5];
-    uniform vec2 uRegOffset;
+    uniform vec2 uRegOffset, uRubRes;
+    uniform sampler2D tRub;
+    uniform float uRubIdx;      /* the block she is rubbing on with her finger, or -1 */
     varying vec2 vLocalUv;
     varying vec2 vGlobalUv;
 
@@ -274,6 +277,8 @@ export function makePlateMaterial(THREE, opts) {
       float p2 = uBlocks[2] * barenWave(uSweep[2], vGlobalUv);
       float p3 = uBlocks[3] * barenWave(uSweep[3], vGlobalUv);
       float p4 = uBlocks[4] * barenWave(uSweep[4], vGlobalUv);
+
+      if (uRubIdx > -0.5) { float rub = smoothstep(0.28, 0.62, texture2D(tRub, gl_FragCoord.xy / uRubRes).r + (vnoise(vGlobalUv * vec2(90.0, 45.0)) - 0.5) * 0.22); if (uRubIdx < 0.5) p0 *= rub; else if (uRubIdx < 1.5) p1 *= rub; else if (uRubIdx < 2.5) p2 *= rub; else if (uRubIdx < 3.5) p3 *= rub; else p4 *= rub; }
 
       float inkMix = clamp(m1.r * p0 + m1.g * p1 + m1.b * p2 + m2.g * p3 + m2.b * p4, 0.0, 1.0);
 

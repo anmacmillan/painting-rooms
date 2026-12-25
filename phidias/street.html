@@ -43,7 +43,7 @@
 
 <script src="../common/start.js"></script>
 <script src="../common/sound.js"></script>
-<script src="../common/run.js"></script>
+<script src="../common/run.js"></script><script src="../common/pull.js"></script>
 <script>window.RUNS = true;</script>
 <script type="module">
 import * as THREE from 'three';
@@ -304,14 +304,15 @@ for (const [s, sd, du] of [[7, -1, 0], [11, 1, 0], [15, -1, 0], [20, 1, 0], [26,
 for (const [s, sd] of [[22, 1], [66, -1], [116, 1], [168, -1], [190, 1]]) { const p = at(s), [x, z] = side(p, 0, (roadHalf(s) + 1.25) * sd); FR.horos(x, z, Math.atan2(-p.dz * sd * -1, p.dx * sd * -1) + Math.PI / 2, hAt(x, z)); }
 for (const [i, [x, z, a]] of [[26, 76, 1.2], [-34, 42, 1.5], [-34, 56, 1.5], [-34, 68, 1.5], [174, 232, -1.6], [173, 272, -1.5], [248, 431, 0.2], [272, 433, 0.15], [306, 434, 0.22], [352, 424, 0.25], [382, 421, 0.1]].entries()) FR.stele(x, z, a, hAt(x, z), i);
 const inFoot = (x, z) => feet.some(p => inPoly(p, x, z));
-M.marble.color.setRGB(1.42, 1.38, 1.30); M.marbleWarm.color.setRGB(1.36, 1.28, 1.14); M.poros.color.setRGB(1.36, 1.27, 1.10);      /* new-cut Pentelic marble, white in the sun */
+M.marble.color.setRGB(1.14, 1.12, 1.07); M.marbleWarm.color.setRGB(1.14, 1.09, 1.0); M.poros.color.setRGB(1.20, 1.13, 1.0);      /* new-cut Pentelic marble, white in the sun */
+const MEADOW = [];
 /* the festival: spring grass and poppies along the whole road, and garlands with ribbons from house to house */
 { let sd = 4021; const q = () => (sd = (sd * 16807) % 2147483647) / 2147483647, O = new THREE.Object3D(), tuftG = new THREE.ConeGeometry(.075, .5, 3), headG = new THREE.IcosahedronGeometry(.13, 0);
   const T1 = [], F1 = []; for (let k = 0; k < 3400; k++) { const s = q() * LEN, p = at(s), sd1 = q() < .5 ? -1 : 1, v = roadHalf(s) + 1.1 + Math.pow(q(), 1.7) * 22, [x, z] = side(p, 0, v * sd1); if (nearest(x, z).d < roadHalf(s) + .9 || inFoot(x, z) || inAcro(x, z) && q() < .7) continue; const y = ground(x, z, false); if (k % 5 < 3) T1.push([x, y, z]); else for (let j = 0; j < 3; j++) F1.push([x + (q() - .5) * 1.5, y, z + (q() - .5) * 1.5, k % 4]); }
   const tm = new THREE.InstancedMesh(tuftG, lam({ color: '#ffffff' }), T1.length), fm = new THREE.InstancedMesh(headG, lam({ color: '#ffffff' }), F1.length), c = new THREE.Color();
   T1.forEach((a, i) => { O.position.set(a[0], a[1] + .2, a[2]); O.rotation.set((q() - .5) * .5, q() * 6, (q() - .5) * .5); O.scale.setScalar(.7 + q() * .9); O.updateMatrix(); tm.setMatrixAt(i, O.matrix); tm.setColorAt(i, c.set(['#7fae3e', '#a6c455', '#5f9438'][i % 3])); });
   F1.forEach((a, i) => { O.position.set(a[0], a[1] + .34 + q() * .16, a[2]); O.rotation.set(q(), q() * 6, 0); O.scale.set(1, .7, 1); O.updateMatrix(); fm.setMatrixAt(i, O.matrix); fm.setColorAt(i, c.set(['#e2351f', '#e2351f', '#fff2d8', '#8a5cc0'][a[3]])); });
-  scene.add(tm, fm);
+  scene.add(tm, fm); MEADOW.push(tm, fm);
   const leaf = lam({ color: '#4f8a3a' }), rib = ['#d8412c', '#f4ead2', '#2f68ab', '#e0a02e'].map(k => lam({ color: k, side: THREE.DoubleSide })), rg = new THREE.PlaneGeometry(.26, 1.5); rg.translate(0, -.75, 0); const ribs = rib.map(() => []);
   for (let s = 214, n = 0; s <= 338; s += 20.5, n++) { const p = at(s), W = 8.8, [ax, az] = side(p, 0, -W), [bx, bz] = side(p, 0, W), ya = Math.max(hAt(ax, az), hAt(bx, bz), hAt(p.x, p.z)) + 6.6, pts = []; for (let i = 0; i <= 16; i++) { const u = i / 16; pts.push(new V3(mix(ax, bx, u), ya - 1.5 * (1 - (2 * u - 1) ** 2), mix(az, bz, u))); }
     const g = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, .15, 6), leaf); scene.add(g); const ry = Math.atan2(p.dx, p.dz); for (let i = 1; i < 16; i++) ribs[(i + n) % 4].push([pts[i], ry]); }
@@ -591,7 +592,7 @@ const me = { x: 0, z: 0, y: 0, vy: 0, yaw: 0, air: false, ph: 0, speed: 0, lean:
 const plate = (st) => { SC.award(st.title, null, st.title); $('plate').innerHTML = `<i>${st.title}</i><span>${st.line}</span>` + (st.quote ? `<em>${st.quote}</em>` : ''); $('plate').classList.add('show'); };
 const bubble = $('bubble'); function say(g, text, secs) { bubble.textContent = text; bubble.classList.add('show'); bubbleG = g; bubbleT = time + (secs || 3.5); }
 const warn = (t, secs = 2.2) => { $('warn').textContent = t; $('warn').classList.add('show'); warnT = time + secs; };
-const SC = makeScore({ THREE, scene, roll: ['drum', 'Column drum', 'The columns are stacks of these. Leap!'], key: 'phidias', at, nearest: (x, z) => nearest(x, z, progS), LEN, groundY: hAt, blocked, isHouse: () => false, walkers: [], slops: false, washing: false, hurdles: [], ditches: [], paintings: STAGES.length, thing: 'owl', things: 'silver owls', avoid: [S1, S2, S3, S_GATE - 6, LEN - 6], half: 3 });
+const SC = makeScore({ THREE, scene, works: 'carvings', roll: ['drum', 'Column drum', 'The columns are stacks of these. Leap!'], key: 'phidias', at, nearest: (x, z) => nearest(x, z, progS), LEN, groundY: hAt, blocked, isHouse: () => false, walkers: [], slops: false, washing: false, hurdles: [], ditches: [], paintings: STAGES.length, thing: 'owl', things: 'silver owls', avoid: [S1, S2, S3, S_GATE - 6, LEN - 6], half: 3 });
 /* ================= the teaching: the marble was painted, and the paint is what time took =================
    What the level asks her to do. Before each of the three stagings on the road a colour-grinder waits at the wayside with what the painters at that block need: blue for
    the ground behind the figures; dark paint and a brush for what was never carved (a rope on a bolting bull, olive branches, staffs); colours for the patterns on the dresses. She must
@@ -608,7 +609,8 @@ const POTS = [{ id: 'pot_blue', name: 'pot of blue', col: '#2456a8', emoji: '�
 const goalEl = document.createElement('div'); goalEl.id = 'goal'; goalEl.style.cssText = 'position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:6;max-width:92vw;padding:.45em 1.1em;border-radius:999px;background:rgba(241,232,214,.94);color:#1c2a44;border:1.5px solid #1c2a44;font:600 clamp(15px,2vw,21px) "Iowan Old Style",Palatino,Georgia,serif;text-align:center;pointer-events:none;display:none'; document.body.appendChild(goalEl);
 let potNag = 0;
 const phidAt = st => { const [x, z] = st.P(0.5 + st.man[0] * 1 + (st.man[0] < 0 ? -0.5 : 0.5), st.man[1]); return [x, z]; };
-const RN = RUN({ at, nearest: (x, z) => nearest(x, z, progS), stops: () => [STAGES[Math.min(stageI, STAGES.length - 1)].s] });
+const BR = BRUSH(), brT = new THREE.CanvasTexture(BR.canvas); REL.uniforms.tMask.value = brT; let brush = 0;      /* she lays the paint on the marble with her own finger */
+const RN = RUN({ onward: true, at, nearest: (x, z) => nearest(x, z, progS), stops: () => [STAGES[Math.min(stageI, STAGES.length - 1)].s] });
 function reset() { const p = at(S_START); Object.assign(me, { x: p.x, z: p.z, yaw: Math.atan2(p.dx, -p.dz), vy: 0, air: false, speed: 0, y: hAt(p.x, p.z) }); progS = S_START; stageI = 0; wp = null; wobble = bump = 0; for (const q of POTS) { q.have = false; q.told = false; q.pot.visible = q.top.visible = true; } goalEl.style.display = 'none';
   for (const st of STAGES) { st.seen = false; st.k = st.stone = st.bare = 0; st.slab.visible = false; for (const a of st.actors) { petrify(a, false); a.H.scale.set(1, 1, 1); } }
   for (const w of walkers) w.s = w.s0; for (const h of herd) { h.s = h.s0; h.leapt = false; } for (const q of PASSES) q.state = 'wait'; squad.forEach(h => h.visible = false); chariot.visible = false; team.forEach(h => h.visible = false);
@@ -709,11 +711,14 @@ function update(dt) {
         else g = `Take the ${q.name} to the painters`; }
       POTS.forEach((o, i) => { o.halo.visible = i === stageI && !o.have && state === 'play'; o.halo.scale.setScalar(1.6 * (1 + 0.2 * Math.sin(time * 4.2)) * (i === stageI && prog.s > o.s + 12 ? 2.2 : 1)); o.man.visible = Math.abs(o.s - prog.s) < 110; });
       goalEl.style.display = g ? 'block' : 'none'; if (g && goalEl.textContent !== '➜ ' + g) goalEl.textContent = '➜ ' + g; }
-    if (next && state === 'play' && (next.end ? prog.s > LEN - 5 : POTS[stageI].have && prog.s > next.s - 6 && prog.s < next.s + 8)) { state = 'way'; wp = next; next.seen = true; wpT = 0; me.speed = 0; $('melt').src = wp.img; bubble.classList.remove('show'); $('warn').classList.remove('show'); SND.whoosh(0.07); wp.slab.visible = true; for (const q of PASSES) if (q.state === 'ride' || q.state === 'on') { q.state = 'done'; squad.forEach(h => h.visible = false); team.forEach(h => h.visible = false); chariot.visible = false; } }
+    if (next && state === 'play' && (next.end ? prog.s > LEN - 5 : POTS[stageI].have && prog.s > next.s - 6 && prog.s < next.s + 8)) { state = 'way'; wp = next; next.seen = true; wpT = 0; brush = 0; BR.stop(); MEADOW.forEach(m => { m.visible = false; }); me.speed = 0; $('melt').src = wp.img; bubble.classList.remove('show'); $('warn').classList.remove('show'); SND.whoosh(0.07); wp.slab.visible = true; for (const q of PASSES) if (q.state === 'ride' || q.state === 'on') { q.state = 'done'; squad.forEach(h => h.visible = false); team.forEach(h => h.visible = false); chariot.visible = false; } }
     for (const st of STAGES) { const act = st === wp, d = Math.abs(st.s - prog.s); if (!act && d > 110) { for (const a of st.actors) if (!a.me) a.H.visible = false; continue; }
       for (const a of st.actors) { if (a.me) continue; a.H.visible = true; const k = act ? sstep(0, 2.2, wpT) : 0, y = mix(hAt(a.idleAt[0], a.idleAt[1]), st.y0 + (a.lift || 0), k); a.H.position.set(mix(a.idleAt[0], a.slot[0], k), y, mix(a.idleAt[1], a.slot[1], k)); poseActor(a, act && k > 0.05 && k < 0.95); } }
     if (state === 'way') { const st = wp, E = st.end ? 5.5 : 0; wpT += dt * 1.8; if (RUN.tap() && !st.end && wpT > 4.8 && wpT < 11.2) wpT = 11.2;      /* a tap puts the picture away */
       const hold = window.__road.holdStage; if (hold) wpT = Math.min(wpT, E + (hold === 2 ? 6.3 : 4.3));
+      if (!brush && wpT - E > 3.7) { brush = 1; BR.start(st.end ? 'The last picture! Paint it with your finger' : ['Paint the marble with your finger!', 'Brush the colours on!', 'Every carving was painted. Your turn!'][stageI % 3]); }
+      if (brush === 1) { wpT = E + 3.75; if (BR.done) { brush = 2; if (BR.mine) SC.gain(80, 'You painted the marble!'); [5, 7, 9, 12].forEach((n, i) => SND.bell(n, .07, i * .09)); } }
+      if (brush === 2 && wpT - E > 4.62) { brush = 3; $('warn').textContent = 'Two thousand years wash the paint away…'; $('warn').classList.add('show'); warnT = time + 2.6; }
       const t = wpT - E;      // the last staging opens on the temple front and the gold inside it, and only then draws up its five figures
       if (st.end) { const a = st.actors[0], k = sstep(0, 2.2, t); Hme.position.set(mix(me.x, a.slot[0], k), mix(me.y, st.y0, k), mix(me.z, a.slot[1], k)); Hme.rotation.y = st.ry; let d = a.yaw - meG.rotation.y + (k < 1 ? 0 : 0); if (k > 0) { if (!st._r) { st._r = true; meG.rotation.y = a.yaw; } } if (k >= 1) { me.x = a.slot[0]; me.z = a.slot[1]; me.y = st.y0; } T(meG, 'head', 0, 0, -30); cloth.visible = t > 1.6; }
       st.k = sstep(1.55, 2.45, t); st.blueM.opacity = st.edgeM.opacity = st.k; st.slab.visible = t > 1.50;
@@ -721,7 +726,7 @@ function update(dt) {
       st.blueM.color.set('#2456a8').lerp(MARBLE, sstep(4.6, 6.2, t) * 0.92); st.edgeM.color.set('#f1e8d6').lerp(MARBLE, sstep(4.6, 6.2, t));
       if (t > 3.9 && t < 4.0) plate(st); if (t > 6.4 && t < 11.2) { $('melt').classList.add('show'); document.body.classList.add('melting'); }
       if (t > 11.2 && !st.end) { $('melt').classList.remove('show'); document.body.classList.remove('melting'); $('plate').classList.remove('show'); for (const a of st.actors) { petrify(a, false); a.H.scale.z = 1; } st.blueM.opacity = st.edgeM.opacity = 0; st.slab.visible = false; }
-      if (t > 13 && !st.end) { state = 'play'; stageI++; wp = null; camera.near = 0.2; camera.updateProjectionMatrix(); const p = at(progS + 3); me.yaw = Math.atan2(p.dx, -p.dz); if (st.after) say(phid, st.after, 4.5); }
+      if (t > 13 && !st.end) { MEADOW.forEach(m => { m.visible = true; }); state = 'play'; stageI++; wp = null; camera.near = 0.2; camera.updateProjectionMatrix(); const p = at(progS + 3); me.yaw = Math.atan2(p.dx, -p.dz); if (st.after) say(phid, st.after, 4.5); }
       if (st.end && t > 15.5) { state = 'done'; SC.finish(); $('plate').classList.remove('show'); $('end').classList.remove('hidden'); $('melt').classList.remove('show'); document.body.classList.remove('melting'); } }
     // Phidias: always ahead of her, at the next staging, with his tablet, looking at the people he will make into stone. He says nothing
     { const st = STAGES[Math.min(stageI, STAGES.length - 1)], [x, z] = st.P(st.man[0] < 0 ? st.man[0] : 1 + st.man[0], st.man[1]); phid.position.set(x, hAt(x, z), z); const [lx, lz] = st.P(0.5, 0); phid.rotation.y = Math.atan2(lx - x, lz - z); FIG.pose(phid, 0, 0); phid.userData.aL.rotation.x = -1.0; T(phid, 'upperarmR', -52, 0, -8); T(phid, 'forearmR', -70 - 8 * Math.sin(time * 4)); T(phid, 'head', 8 + 6 * Math.sin(time * 0.8)); phid.visible = Math.abs(st.s - prog.s) < 170; }
@@ -744,9 +749,10 @@ function draw() {
   const w = innerWidth, h = innerHeight, pw = Math.round(w * PR), ph = Math.round(h * PR);
   if (renderer.domElement.width !== pw || renderer.domElement.height !== ph) { renderer.setSize(w, h, false); target.setSize(pw, ph); camera.aspect = w / h; camera.updateProjectionMatrix(); }
   if (camHold) camHold();
-  let reliefK = 0, bareK = 0;
+  let reliefK = 0, bareK = 0; if (BR.dirty) { brT.needsUpdate = true; BR.dirty = false; }
   if (state === 'way' && wp) { const t = wpT - (wp.end ? 5.5 : 0); reliefK = sstep(1.4, 3.4, t); bareK = sstep(4.6, 6.2, t); }
   renderer.setRenderTarget(target); renderer.render(scene, camera); renderer.setRenderTarget(null);
+  REL.uniforms.uMask.value = state === 'way' && wp && brush < 2 ? sstep(1.4, 2.2, wpT - (wp.end ? 5.5 : 0)) : 0;
   REL.update(camera, time, pw, ph, reliefK, bareK);
   renderer.render(postScene, postCam);
 }

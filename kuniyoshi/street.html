@@ -415,12 +415,12 @@
 
 <div id="err">This world needs WebGL, which this browser could not start.</div>
 
-<script src="../common/start.js"></script>
+<script src="../common/start.js"></script><script src="../common/pull.js"></script>
 <script src="../common/sound.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import { arcade } from '../common/arcade.js';
-const ARC = arcade({ goal: 'Swipe the skulls away!', titles: ['Takiyasha the Witch and the Skeleton Spectre'] });
+const ARC = arcade({ goal: 'Print the five colours!', titles: ['Takiyasha the Witch and the Skeleton Spectre'] });
 import {
   BLOCK_INFO,
   makePlateMaterial,
@@ -479,7 +479,7 @@ const sharedUniforms = {
   uBlocks:     { value: [0, 0, 0, 0, 0] },
   uSweep:      { value: [-0.25, -0.25, -0.25, -0.25, -0.25] },
   uAlignIdx:   { value: -1.0 },
-  uRegOffset:  { value: new THREE.Vector2(0, 0) },
+  uRegOffset:  { value: new THREE.Vector2(0, 0) }, tRub: { value: null }, uRubIdx: { value: -1 }, uRubRes: { value: new THREE.Vector2(1, 1) },
   uSkullTrack: { value: new THREE.Vector2(0, 0) },
   uScrollWake: { value: 0.0 },
   uBlindWake:  { value: 0.0 },
@@ -826,7 +826,7 @@ function startRegister(idx) {
   G.regTime = 0;
   const info = BLOCK_INFO[idx];
   G.swing = info.regStart; G.regOffset.set(info.regStart[0], info.regStart[1]);
-  sharedUniforms.uAlignIdx.value = idx;
+  sharedUniforms.uAlignIdx.value = -1;      /* the paper stays bare until she inks it herself */
   sharedUniforms.uRegOffset.value.copy(G.regOffset);
   drag.active = false; drag.dx = drag.dy = 0; stickEl.style.display = 'none';
 
@@ -843,11 +843,12 @@ function startRegister(idx) {
 // the colour block swings over the lines; stop it with a tap. The nearer the fit, the more it is worth, and any tap prints it.
 function press() { return; if (G.state !== 'register' || G.regTime < .35) return; const d = G.regOffset.length(), x = innerWidth / 2, y = innerHeight * .42; if (d < .0095) { ARC.add(100, x, y, 'Perfect print!'); ARC.big('Perfect!'); } else if (d < .021) ARC.add(50, x, y, 'Clean!'); else ARC.add(15, x, y, 'Smudged!'); lockRegister(); }
 // Picking up a block wakes the ink: ghost-fires of that colour leap out of the paper. Slash them, and every splash is a patch of the print.
-let BT = null; const beatEl = document.createElement('div'); beatEl.style.cssText = 'position:fixed;inset:0;z-index:12;pointer-events:none;overflow:hidden'; document.body.append(beatEl);
+let rubbing = false; const BR = BRUSH(), rubT = new THREE.CanvasTexture(BR.canvas); sharedUniforms.tRub.value = rubT;
+let BT = null; const beatEl = document.createElement('div'); beatEl.style.cssText = 'position:fixed;inset:0;z-index:9;pointer-events:none;overflow:hidden'; document.body.append(beatEl);
 const cutCv = document.createElement('canvas'), cut = cutCv.getContext('2d'); cutCv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'; beatEl.append(cutCv); let blade = [];
 // Everything that flies is cut from the print itself (places on a sheet 1500 wide).
 const piece = (x, y, w, h, s, clip = '', extra = '') => `<div style="position:absolute;left:${-w * s / 2}px;top:${-h * s / 2}px;width:${w * s}px;height:${h * s}px;background:url(images/takiyasha.jpg) ${-x * s}px ${-y * s}px/${1500 * s}px auto;${clip ? 'clip-path:' + clip + ';' : ''}${extra}"></div>`;
-const skull = (h, clip = '') => `<img src="layers/p3_skeleton_skull_col.webp" alt="" draggable="false" style="position:absolute;height:${h}px;left:${-h * .36}px;top:${-h / 2}px;${clip ? 'clip-path:' + clip + ';' : ''}filter:drop-shadow(0 0 3px #12100e) drop-shadow(0 0 14px rgba(160,205,255,.5))">`;
+const skull = (h, clip = '') => `<img src="layers/p3_skeleton_skull_col.webp" alt="" draggable="false" style="position:absolute;height:${h}px;left:${-h * .36}px;top:${-h / 2}px;${clip ? 'clip-path:' + clip + ';' : ''}filter:drop-shadow(0 0 1.5px #12100e) drop-shadow(0 0 1.5px #12100e)">`;
 const NAMES = [['Princess Takiyasha!', () => piece(78.5, 159, 19, 76, 2.1)], ['Mitsukuni the hero!', () => piece(780, 336, 20, 118, 1.7)], ['Arai Maru!', () => piece(918, 405, 15, 77, 2.3)]];
 // one fight for each block: what flies, what it is called, how many cuts it takes
 const FIGHT = {
@@ -884,7 +885,7 @@ function lockRegister() {
   sharedUniforms.uRegOffset.value.set(0, 0);
   sharedUniforms.uAlignIdx.value = -1.0;
   sharedUniforms.uBlocks.value[idx] = 1.0;
-  sharedUniforms.uSweep.value[idx] = -0.22;
+  sharedUniforms.uSweep.value[idx] = 1.38; sharedUniforms.uRubIdx.value = idx; rubbing = true; BR.start(['Rub the straw colour onto the paper!', 'Now the blue. Rub it on!', 'Rub on the red!', 'Rub on the smoke grey!', 'Last block: rub in the night!'][idx]);
   G.printed[idx] = true;
   G.printedCount = G.printed.filter(Boolean).length;
 
@@ -896,7 +897,7 @@ function lockRegister() {
     SND.bell(4 + idx, 0.075, 0.05);
     SND.bell(7 + idx, 0.065, 0.18);
   }
-  showCue(`In register! Printing ${BLOCK_INFO[idx].name} across the triptych…`, 2.6);
+  showCue('One cherry-wood block for each colour, rubbed down by hand.', 4);
 }
 
 function finishPrinting() { if (G.printedCount >= 5) { for (const f of flames) f.el.remove(); flames = []; }
@@ -918,7 +919,7 @@ function finishPrinting() { if (G.printedCount >= 5) { for (const f of flames) f
     if (SND && SND.bell) [0, 3, 5, 7, 10].forEach((n, i) => SND.bell(n, 0.075, i * 0.22));
   } else {
     G.state = 'play';
-    $('bJump').classList.remove('hidden');
+    
     showCue(BLOCK_INFO[idx].awake, 5.2);
   }
 }
@@ -979,10 +980,10 @@ function beginRoom() {
   $('plate').classList.remove('show');
   $('kentoBox').classList.remove('show');
   $('rack').classList.remove('hidden');
-  $('bJump').classList.remove('hidden');
+  
   updateRackUI();
   PA.woodClack(0.85);
-  showCue('The key block alone: black line on bare paper. Walk right to find the first colour block.', 7.5);
+  showCue('The key block alone: black line on bare paper. The red corners mark the colour blocks.', 7.5);
 }
 
 $('start').addEventListener('click', beginRoom);
@@ -1109,7 +1110,9 @@ function step(now) {
   }
 
   /* --- BAREN PRINTING SWEEP STATE --- */
-  if (G.state === 'printing') {
+  if (BR.dirty) { rubT.needsUpdate = true; BR.dirty = false; }
+  if (G.state === 'printing' && rubbing) { renderer.getDrawingBufferSize(sharedUniforms.uRubRes.value); if (BR.done) { rubbing = false; sharedUniforms.uRubIdx.value = -1; if (BR.mine) ARC.add(80, innerWidth / 2, innerHeight * .4, 'Printed by hand!'); finishPrinting(); } }
+  else if (G.state === 'printing') {
     G.printT += dt;
     const dur = 1.75;
     const sweep = mix(-0.20, 1.35, sstep(0, dur, G.printT));

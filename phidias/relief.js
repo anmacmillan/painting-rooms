@@ -22,6 +22,8 @@ export function makeRelief(THREE, o = {}) {
     uPxAngle: { value: 0.0014 },
     uRelief: { value: 0 },
     uBare: { value: 0 },
+    tMask: { value: null },
+    uMask: { value: 0 },      /* 1: the marble is bare except where her finger has painted it */
     uDay: { value: 1 }      /* 1: the living, painted city in the morning; 0: pressed into carved stone, as at each staging */
   };
 
@@ -33,7 +35,8 @@ export function makeRelief(THREE, o = {}) {
     fragmentShader: `
     uniform sampler2D tScene, tDepth;
     uniform vec2 uPx;
-    uniform float uTime, uPxAngle, uRelief, uBare, uDay;
+    uniform float uTime, uPxAngle, uRelief, uBare, uDay, uMask;
+    uniform sampler2D tMask;
     uniform mat4 uInvProj, uInvView;
     varying vec2 vUv;
 
@@ -227,9 +230,9 @@ export function makeRelief(THREE, o = {}) {
       }
 
       /* Step 3 at each staging (uBare 0 -> 1): paint sweeps away left-to-right into bare weathered Pentelic marble */
-      if (uBare > 0.001) {
+      if (uBare > 0.001 || uMask > 0.001) {
         float wave = clamp((uBare * 1.32 - vUv.x * 0.32 + (gScreen - 0.5) * 0.08) / 0.68, 0.0, 1.0);
-        float bareK = wave * wave * (3.0 - 2.0 * wave);
+        float bareK = wave * wave * (3.0 - 2.0 * wave); bareK = max(bareK, uMask * (1.0 - smoothstep(0.30, 0.62, texture2D(tMask, vUv).r + (gScreen - 0.5) * 0.25)));
         vec3 bareStone = rTone > 0.74 ? mArris : rTone > 0.44 ? mFace : rTone > 0.22 ? mMid : mBevel;
         bareStone = mix(bareStone, mGroove, cutGroove * 0.78);
         bareStone = mix(bareStone, mArris, clamp(cutRidge * 0.65 + marbleArrisEdge * 0.85, 0.0, 0.92));
