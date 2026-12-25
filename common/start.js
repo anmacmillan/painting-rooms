@@ -27,3 +27,7 @@
   addEventListener('pointermove', e => { if (on && d && e.pointerId === d.id && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 18) set(false); }, true);
   addEventListener('pointerup', e => { if (d && d.goal && e.pointerId === d.id && performance.now() - d.t < 450 && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 18) set(!on); d = null; }, true);
   addEventListener('blur', () => set(false)); }
+
+// The finished picture at the end of a street room: it moves on by itself, and a tap hurries it. In the room:  endT += dt * HURRY();
+{ let seen = -1e9, first = 0, till = 0, tip = null; window.HURRY = () => { const n = performance.now(); if (n - seen > 500) { first = n; till = 0; } seen = n; if (!tip) { tip = document.createElement('div'); tip.textContent = 'Tap to go on ➜'; tip.style.cssText = 'position:fixed;right:22px;bottom:22px;z-index:40;pointer-events:none;padding:.5em 1.1em;border-radius:99px;background:rgba(20,16,12,.78);color:#ffe9a8;font:700 21px "Iowan Old Style",Palatino,Georgia,serif;transition:opacity .4s;opacity:0'; document.body.append(tip); setInterval(() => { tip.style.opacity = performance.now() - seen < 400 && performance.now() - first > 1800 ? 1 : 0; }, 200); } return n < till ? 9 : 1.35; };
+  addEventListener('pointerdown', () => { const n = performance.now(); if (n - seen < 300 && n - first > 700) till = n + 420; }, true); }

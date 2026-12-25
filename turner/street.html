@@ -536,7 +536,7 @@ function update(dt) {
       if (!valley.visible && pic.done && time - pic.t > 2.2) { pic.hare = false; startBridge(250); }
       fogWant = valley.visible ? (bridgeLeft() < 125 ? 0.0046 : 0.017) : mix(0.006, 0.017, pic.diss);
       if (valley.visible && bridgeLeft() <= V / 1.3) { state = 'tableau'; endT = 0; SND.bell(4, 0.08); [2, 4, 5, 7, 9, 10].forEach((n, k) => SND.bell(n, 0.07, 0.4 + k * 0.28)); bubble.classList.remove('show'); } }
-    if (state === 'tableau') { endT += dt; if (window.__road.dbg.hold) endT = Math.min(endT, 6); fogWant = CAMF.fog; fireGlow.material.opacity = Math.min(0.95, endT * 0.4);
+    if (state === 'tableau') { endT += dt * HURRY(); if (window.__road.dbg.hold) endT = Math.min(endT, 6); fogWant = CAMF.fog; fireGlow.material.opacity = Math.min(0.95, endT * 0.4);
       if (endT > 3.5 && endT < 3.6) plate('Rain, Steam and Speed', 'J. M. W. Turner, 1844 · National Gallery, London'); if (endT > 7.5) { $('melt').classList.add('show'); document.body.classList.add('melting'); }
       if (endT > 17) { state = 'done'; SC.finish(); leaps(); card(); $('plate').classList.remove('show'); $('end').classList.remove('hidden'); $('melt').classList.remove('show'); } }
     hare.visible = valley.visible && bridgeLeft() < 120;

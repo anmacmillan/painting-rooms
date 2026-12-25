@@ -431,7 +431,7 @@ const LINE_SPECS = [
 LINE_SPECS.forEach((ln, li) => {
   for (let j = 0; j < 5; j++) {
     const f = j / 4;
-    const dz = j * 4.4;
+    const dz = j * (li % 2 ? 4.4 : 2.3);
     const x = clamp(ln.x0 + Math.sin(f * Math.PI) * ln.amp * ln.dir, -5.6, 5.6);
     const z = ln.z0 - dz;
     const mat = new THREE.SpriteMaterial({ map: chimeDropTex, transparent: true, opacity: 0.94, depthWrite: false });
@@ -439,7 +439,8 @@ LINE_SPECS.forEach((ln, li) => {
     sp.scale.set(0.76, 0.76, 1);
     sp.renderOrder = 25;
     bayGroup.add(sp);
-    chimeDrops.push({ sp, mat, x, x0: x, z, noteIdx: j, lineIdx: li, rung: false, popT: 0 });
+    const up = li % 2 ? 0 : [.9, 1.6, 1.9, 1.6, .9][j]; if (up) mat.color.set('#ffc93c');
+    chimeDrops.push({ sp, mat, x, x0: x, z, noteIdx: j, lineIdx: li, rung: false, popT: 0, up });
   }
 });
 
@@ -705,6 +706,13 @@ function updateSistersAndWakes(dt) {
   return drafting;
 }
 
+/* Claws of foam, after the fingers of the Great Wave itself: leap them or steer round */
+const clawTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath(); g.moveTo(14, 250); g.bezierCurveTo(40, 120, 70, 40, 150, 30); g.bezierCurveTo(215, 26, 240, 80, 206, 116); g.bezierCurveTo(196, 84, 160, 84, 150, 120); g.bezierCurveTo(140, 170, 190, 220, 242, 250); g.closePath(); g.fillStyle = '#1f4a86'; g.fill(); g.lineWidth = 9; g.strokeStyle = '#0e1d3a'; g.stroke(); g.save(); g.clip(); g.strokeStyle = '#8fb7d6'; g.lineWidth = 8; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(40 + i * 34, 256); g.bezierCurveTo(60 + i * 26, 150, 84 + i * 16, 84, 140 + i * 10, 62 + i * 8); g.stroke(); } g.restore(); g.fillStyle = '#f7f2e2'; g.strokeStyle = '#0e1d3a'; g.lineWidth = 5; const foam = [[96, 58, 22], [128, 36, 24], [164, 30, 25], [198, 46, 24], [218, 78, 22], [212, 110, 17], [196, 128, 10], [226, 124, 9], [180, 100, 11]]; for (const [x, y, r] of foam) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke(); } for (const [x, y, r] of foam.slice(0, 5)) { g.beginPath(); g.arc(x, y, r - 2, 0, 7); g.fill(); } return new THREE.CanvasTexture(c); })();
+clawTex.colorSpace = THREE.SRGBColorSpace;
+const clawL = [...Array(16)].map((_, i) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: clawTex, transparent: true, depthWrite: false })); sp.renderOrder = 23; sp.center.set(.5, .12); bayGroup.add(sp); return { sp, z: -38 - i * 23.5, x: [0, 2.4, -2.2, .6, -3, 3.1, 0, -1.4][i % 8], s: 2.3 + (i % 3) * .3, st: 0 }; });
+function resetClaws() { for (const c of clawL) { c.st = 0; c.sp.visible = false; } }
+function claws(dt) { for (const c of clawL) { const dz = c.z - boat.z; if (dz > 4 || dz < -60) { c.sp.visible = false; continue; } c.sp.visible = true; const h = seaHeight(c.x, c.z, simTime), near = clamp(1 - (-dz - 6) / 26, .35, 1); c.sp.position.set(c.x, h + (c.st === 2 ? -1.6 : 0), c.z); c.sp.scale.set(c.s * near * (c.x > boat.x ? -1 : 1), c.s * near, 1); c.sp.material.opacity = shared.uBayFade.value; if (!c.st && dz > -.9 && dz < 1.2) { const side = Math.abs(boat.x - c.x), q = scr(boat.x, h + 1.8, boat.z); if (side > 1.5) { c.st = 1; if (side < 2.8) ARC.add(10, q[0], q[1], 'Close!'); } else if (boat.airLift > .28) { c.st = 1; ARC.add(40, q[0], q[1], 'Over the claw!'); } else { c.st = 2; boat.speed *= .45; boat.surfBoost = 0; ARC.hit(q[0], q[1], 30, 'Splash!'); for (let k = 0; k < 14; k++) spawnSpray(boat.x + (Math.random() - .5) * 2, h + .6, boat.z - 1, (Math.random() - .5) * 6, 2 + Math.random() * 3, -2, .4, .9); } } } }
+
 function updateSprayAndChimes(dt) {
   /* Update bursting woodblock foam droplets */
   for (const d of burstDrops) {
@@ -744,17 +752,17 @@ function updateSprayAndChimes(dt) {
     cd.sp.visible = true;
     const h = seaHeight(cd.x, cd.z, simTime);
     const bob = Math.sin(simTime * 3.2 + cd.noteIdx * 0.9) * 0.14;
-    cd.sp.position.set(cd.x, h + 0.68 + bob, cd.z);
+    cd.sp.position.set(cd.x, h + 0.68 + bob + cd.up, cd.z);
     const pulse = 1.15 + 0.16 * Math.sin(simTime * 4.0 + cd.noteIdx);
     cd.sp.scale.set(pulse, pulse, 1);
     cd.mat.opacity = 0.94 * shared.uBayFade.value;
 
     /* the drops lean towards her as she comes near, and a near miss counts */
     { const dd = Math.hypot(boat.x - cd.x, boat.z - cd.z); if (dd < 6 && rideTime - busy < 2.5) cd.x += (boat.x - cd.x) * Math.min(1, dt * 3.2 * (1 - dd / 9)); }
-    if (Math.hypot(boat.x - cd.x, boat.z - cd.z) < (rideTime - busy < 2.5 ? 2 : 1.2)) {
+    if (Math.hypot(boat.x - cd.x, boat.z - cd.z) < (rideTime - busy < 2.5 ? 2 : 1.2) && (!cd.up || boat.airLift > .3)) {
       cd.rung = true;
       cd.popT = 0;
-      boat.chimesRung++; { const q = scr(cd.x, h + 1.2, cd.z); ARC.add(10, q[0], q[1]); }
+      boat.chimesRung++; { const q = scr(cd.x, h + 1.2, cd.z); ARC.add(cd.up ? 25 : 10, q[0], q[1]); }
       boat.chimeBoost = Math.min(1.0, boat.chimeBoost + 0.55);
       SEA.sprayRing(cd.noteIdx);
       for (let k = 0; k < 6; k++) {
@@ -814,7 +822,7 @@ function startPlay() {
   SEA.unlock();
   if (SND && SND.start) { try { SND.start(); } catch (_) {} }
   resetWorld();
-  state = 'ride'; lastLeap = mine = busy = -9; leapAt = -9; leaps = 0; ARC.start();
+  state = 'ride'; lastLeap = mine = busy = -9; resetClaws(); leapAt = -9; leaps = 0; ARC.start();
   $('title').classList.add('hidden');
   $('hint').classList.add('show');
   SEA.chime(440);
@@ -949,7 +957,7 @@ function updateRide(dt, steer) {
   const waveDist = mix(51.0, 39.0, sstep(0.15, 0.98, p));
   greatWaveHorizon.position.set(boat.x * 0.12, 8.4 - (1 - shared.uWaveGrow.value) * 0.6, boat.z - waveDist);
 
-  updateSprayAndChimes(dt); ARC.tick(dt);
+  updateSprayAndChimes(dt); claws(dt); ARC.tick(dt);
 
   /* Natural low-eye chase camera: sinks low in troughs (waves hide Fuji), lifts on crests (Fuji returns!) */
   const troughNorm = clamp(-h / Math.max(0.45, amp * 1.05), 0, 1);

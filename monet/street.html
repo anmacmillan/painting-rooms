@@ -266,12 +266,13 @@ function update(dt) {
     if (state === 'glide') {
       swoopT = Math.min(1, swoopT + dt / 1.85);
       const flowYaw = Math.atan2(cxSlope(boat.z), 1);
-      const centerPull = clamp((cx(boat.z) - boat.x) * 0.015, -0.26, 0.26);
-      const targetYaw = flowYaw + turn * 0.62 + (Math.abs(turn) < 0.05 ? centerPull : 0);
+      let gN = null, gD = 34; for (const g of riverGlints) if (!g.caught) { const ax = g.x - boat.x, az = g.z - boat.z, ah = ax * Math.sin(boat.yaw) - az * Math.cos(boat.yaw), d = Math.hypot(ax, az); if (ah > 2 && d < gD) { gD = d; gN = g; } }      /* left to itself the boat noses towards the next patch of light */
+      const centerPull = gN ? clamp(Math.atan2(Math.sin(Math.atan2(gN.x - boat.x, -(gN.z - boat.z)) - flowYaw), Math.cos(Math.atan2(gN.x - boat.x, -(gN.z - boat.z)) - flowYaw)), -0.6, 0.6) * .8 : clamp((cx(boat.z) - boat.x) * 0.015, -0.26, 0.26);
+      const targetYaw = flowYaw + turn * 0.9 + (Math.abs(turn) < 0.05 ? centerPull : 0);
       const dYaw = Math.atan2(Math.sin(targetYaw - boat.yaw), Math.cos(targetYaw - boat.yaw));
-      boat.yr += (dYaw * 2.8 - boat.yr) * Math.min(1, dt * 5.2);
+      boat.yr += (dYaw * 3.6 - boat.yr) * Math.min(1, dt * 8.5);
       boat.yaw += boat.yr * dt;
-      const targetV = 4.75 + trim - Math.abs(turn) * 0.25;
+      const targetV = 7.6 + trim - Math.abs(turn) * 0.25;
       boat.v += (targetV - boat.v) * Math.min(1, dt * 2.8);
       boat.lat += (-boat.yr * boat.v * 0.22 - boat.lat) * Math.min(1, dt * 3.8);
 
@@ -302,7 +303,7 @@ function update(dt) {
       }
 
       /* steering through sun-glints lays vibrant paint dabs on the water! */
-      for (const gl of riverGlints) if (!gl.caught && Math.hypot(boat.x - gl.x, boat.z - gl.z) < 4.1) {
+      for (const gl of riverGlints) if (!gl.caught && Math.hypot(boat.x - gl.x, boat.z - gl.z) < 4.8) {
         gl.caught = true; glintsCaught++;
         dropBloom(gl.x, gl.z); splash(gl.x, gl.z, 12, 1.25, DAB_PAL);
         SC.gain(10, glintsCaught === 1 ? 'Light caught in dabs!' : 'A burst of colour!', 1);

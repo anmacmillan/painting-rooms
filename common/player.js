@@ -68,7 +68,8 @@ export async function choose() {
     for (const n of list) row.appendChild(btn(n, () => finish(n), cur && slug(cur) === slug(n)));
     const form = document.createElement('form'); form.style.cssText = 'display:flex;gap:8px;justify-content:center'; const inp = document.createElement('input'); inp.maxLength = 16; inp.placeholder = list.length ? 'someone else' : 'your name'; inp.autocomplete = 'off'; inp.style.cssText = 'font:inherit;padding:.5em .8em;border-radius:999px;border:2px solid #c9a24a;background:#fff;min-width:0;width:11em';
     form.appendChild(inp); form.appendChild(btn('OK', () => {}, true)); form.lastChild.type = 'submit'; form.addEventListener('submit', e => { e.preventDefault(); const v = inp.value.trim(); if (v) finish(v); }); card.appendChild(form);
-    const note = document.createElement('div'); note.textContent = 'Your points and paintings are saved under this name.'; note.style.cssText = 'font-size:.8em;opacity:.7;margin-top:12px'; card.appendChild(note);
+    if (!list.length) { const q = document.createElement('div'); q.style.cssText = row.style.cssText; for (const n of ['Fox', 'Owl', 'Raven', 'Tiger', 'Moon']) q.appendChild(btn(n, () => finish(n))); card.insertBefore(q, form); }
+    card.appendChild(btn('Later', () => finish(null))); card.lastChild.style.marginTop = '12px'; const note = document.createElement('div'); note.textContent = 'Your points and paintings are saved under this name.'; note.style.cssText = 'font-size:.8em;opacity:.7;margin-top:12px'; card.appendChild(note);
     back.addEventListener('click', e => { if (e.target === back) finish(null); }); for (const ev of ['keydown', 'keyup', 'pointerdown', 'touchstart']) back.addEventListener(ev, e => e.stopPropagation());
     back.appendChild(card); document.body.appendChild(back);
   });

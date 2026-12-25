@@ -327,7 +327,7 @@ function update(dt) {
       TC.sailK = clamp(TC.sailK + (TC.step >= 2 ? dt / 2.2 : -dt * 3), 0, 1); TC.sail.scale.y = 1 - 0.94 * TC.sailK * TC.sailK * (3 - 2 * TC.sailK); TC.layK = clamp(TC.layK + (TC.step >= 3 ? -dt / 3.0 : dt * 3), 0, 1); TC.lay.material.opacity = TC.layK; TC.lay.visible = TC.layK > 0.01;
       if (state === 'show') { showT += dt; FIG.pose(meG, 0, 0); if (showT > 4.2) { state = 'play'; TC.nag = time + 10; say(painter, 'There: every figure in its place, in chalk. Now it wants paint. My colours, child!', 5); } }
       goalEl.style.display = g ? 'block' : 'none'; if (g && goalEl.textContent !== '➜ ' + g) goalEl.textContent = '➜ ' + g; }
-    if (state === 'tableau') { endT += dt; if (window.__road.holdStage) endT = Math.min(endT, 3.0); const k = Math.min(1, dt * 1.6); stand(meG, END.F, END.kid, END.look, k); me.x = meG.position.x; me.z = meG.position.z; me.y = LAND; me.speed = 0; stand(painter, END.F, END.man, END.look, k); FIG.pose(painter, 0, 0); T(painter, 'head', -16);
+    if (state === 'tableau') { endT += dt * HURRY(); if (window.__road.holdStage) endT = Math.min(endT, 3.0); const k = Math.min(1, dt * 1.6); stand(meG, END.F, END.kid, END.look, k); me.x = meG.position.x; me.z = meG.position.z; me.y = LAND; me.speed = 0; stand(painter, END.F, END.man, END.look, k); FIG.pose(painter, 0, 0); T(painter, 'head', -16);
       // the picture is shown promptly on arrival: one line from the master, the plate, and the view dissolves (4 s after arriving; it was 11.5 s, behind a slower fade)
       if (endT > 0.5 && endT < 0.6) say(painter, END.say1, 3.2);
       if (endT > 3.0 && endT < 3.1) plate(END.title, END.line);

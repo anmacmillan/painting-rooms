@@ -167,10 +167,10 @@
   /* Kento Registration Guide (appears only while sliding a colour block into register) */
   #kentoBox {
     position: fixed;
-    right: max(18px, env(safe-area-inset-right));
-    bottom: max(20px, env(safe-area-inset-bottom));
+    left: calc(50% - 180px);
+    top: 26vh;
     z-index: 14;
-    width: 218px;
+    width: 360px;
     background: rgba(242, 233, 212, 0.96);
     color: var(--sumi);
     border: 2px solid var(--sumi);
@@ -210,6 +210,7 @@
     border: 1.5px solid var(--sumi);
     border-radius: 3px;
   }
+  #kentoBox canvas { width: 100% !important; height: auto !important; }
   #kentoSnap {
     margin-top: 8px;
     display: none;
@@ -689,7 +690,7 @@ function drawKentoDiagram() {
   const ox = clamp(G.regOffset.x * scale, -110, 110);
   const oy = clamp(G.regOffset.y * scale, -75, 75);
   const dist = Math.hypot(G.regOffset.x, G.regOffset.y);
-  const close = dist < 0.009;
+  const close = dist < 0.0135;
 
   /* Translucent colour sheet corner moving toward the kento corner */
   kCtx.save();
@@ -728,9 +729,9 @@ function drawKentoDiagram() {
 
   /* Bottom status label */
   kCtx.fillStyle = close ? '#2c6b3f' : '#1a1613';
-  kCtx.font = 'italic 19px Georgia, serif';
+  kCtx.font = close ? 'bold 30px Georgia, serif' : 'italic 19px Georgia, serif';
   kCtx.textAlign = 'center';
-  kCtx.fillText(close ? 'Almost in register…' : 'Match the corner mark (kentō)', w / 2, h - 14);
+  kCtx.fillText(close ? 'NOW!' : 'wait for it…', w / 2, h - 14);
 }
 
 /* ================= Input Handling (Keyboard + iPad Touch Joystick + Registration Drag) ================= */
@@ -819,6 +820,7 @@ $('bMute').addEventListener('click', () => {
 
 /* ================= Block Registration & Printing Transitions ================= */
 function startRegister(idx) {
+  for (const f of flames) f.el.remove(); flames = []; fireT = 2.2;
   G.state = 'register';
   G.activeIdx = idx;
   G.regTime = 0;
@@ -840,7 +842,7 @@ function startRegister(idx) {
 }
 
 // the colour block swings over the lines; stop it with a tap. The nearer the fit, the more it is worth, and any tap prints it.
-function press() { if (G.state !== 'register' || G.regTime < .35) return; const d = G.regOffset.length(), x = innerWidth / 2, y = innerHeight * .42; if (d < .007) { ARC.add(100, x, y, 'Perfect print!'); ARC.big('Perfect!'); } else if (d < .018) ARC.add(50, x, y, 'Clean!'); else ARC.add(15, x, y, 'Smudged!'); lockRegister(); }
+function press() { if (G.state !== 'register' || G.regTime < .35) return; const d = G.regOffset.length(), x = innerWidth / 2, y = innerHeight * .42; if (d < .0095) { ARC.add(100, x, y, 'Perfect print!'); ARC.big('Perfect!'); } else if (d < .021) ARC.add(50, x, y, 'Clean!'); else ARC.add(15, x, y, 'Smudged!'); lockRegister(); }
 function lockRegister() {
   if (G.state !== 'register') return;
   const idx = G.activeIdx;
@@ -894,7 +896,7 @@ let flames = [], fireT = 2.5, swat = 0;
 const herAt = () => { const v = new THREE.Vector3(); playerVis.sprite.getWorldPosition(v); v.project(camera); return [(v.x * .5 + .5) * innerWidth, (-v.y * .5 + .5) * innerHeight]; };
 function fires(dt) { ARC.tick(dt); const her = herAt();
   if ((fireT -= dt) <= 0) { const n = 1 + (G.printedCount > 1) + (G.printedCount > 3); fireT = Math.max(.9, 2.3 - G.printedCount * .28); for (let i = 0; i < n && flames.length < 9; i++) { const el = document.createElement('div'); el.style.cssText = 'position:fixed;left:0;top:0;z-index:8;width:0;height:0;pointer-events:none'; el.innerHTML = '<svg width="104" height="130" viewBox="-40 -64 80 100" style="position:absolute;left:-52px;top:-80px;filter:drop-shadow(0 0 12px #6fc8ff)"><path d="M0 -60 C10 -36 30 -20 27 6 C24 28 -24 28 -27 6 C-29 -10 -10 -18 -14 -36 C-4 -30 0 -44 0 -60Z" fill="#3f8fc4" stroke="#12263a" stroke-width="4" stroke-linejoin="round"/><path d="M1 -28 C6 -14 17 -6 15 8 C12 20 -13 20 -15 8 C-16 -2 -3 -12 1 -28Z" fill="#dff6ff"/><circle cx="-6" cy="6" r="3.4" fill="#12263a"/><circle cx="7" cy="6" r="3.4" fill="#12263a"/><path d="M-5 14 Q1 19 7 14" fill="none" stroke="#12263a" stroke-width="2.6"/></svg>'; document.body.append(el); const L = Math.random() < .5; flames.push({ el, x: L ? -50 : innerWidth + 50, y: innerHeight * (.12 + Math.random() * .5), v: 105 + G.printedCount * 22 + Math.random() * 50, ph: Math.random() * 6, t: 0 }); } }
-  for (const f of flames) { f.t += dt; const dx = her[0] - f.x, dy = her[1] - f.y, d = Math.hypot(dx, dy) || 1; f.x += (dx / d * f.v + Math.cos(f.t * 2.2 + f.ph) * 50) * dt; f.y += (dy / d * f.v + Math.sin(f.t * 3 + f.ph) * 70) * dt; f.el.style.transform = `translate(${f.x}px,${f.y}px) rotate(${Math.sin(f.t * 5) * 9}deg)`; if (d < 46) { f.dead = true; f.el.remove(); if (G.player.jumpY > .12) ARC.add(20, f.x, f.y, 'Leapt it!'); else ARC.hit(f.x, f.y - 40, 15, 'Brrr!'); } }
+  for (const f of flames) { f.t += dt; const dx = her[0] - f.x, dy = her[1] - f.y, d = Math.hypot(dx, dy) || 1; f.x += (dx / d * f.v + Math.cos(f.t * 2.2 + f.ph) * 50) * dt; f.y += (dy / d * f.v + Math.sin(f.t * 3 + f.ph) * 70) * dt; f.el.style.transform = `translate(${f.x}px,${f.y}px) rotate(${Math.sin(f.t * 5) * 9}deg)`; if (d < 46) { f.dead = true; f.el.remove(); if (G.player.jumpY > .12) ARC.add(20, f.x, f.y, 'Leapt it!'); else ARC.hit(f.x, f.y - 40, 5, 'Brrr!'); } }
   flames = flames.filter(f => !f.dead); }
 const swipe = (x, y) => { let hit = false; if (G.state === 'play') for (const f of flames) if (!f.dead && Math.hypot(f.x - x, f.y - y + 14) < 66) { f.dead = hit = true; swat++; ARC.add(10, f.x, f.y); f.el.animate([{ opacity: 1 }, { opacity: 0, filter: 'brightness(4)' }], 220).onfinish = () => f.el.remove(); } return hit; }; let sweep = null;
 addEventListener('pointerdown', e => { if (swipe(e.clientX, e.clientY)) { sweep = e.pointerId; e.stopPropagation(); e.preventDefault(); } }, true); addEventListener('pointermove', e => { if (e.pointerId === sweep) swipe(e.clientX, e.clientY); }, true); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (e.pointerId === sweep) sweep = null; }, true);

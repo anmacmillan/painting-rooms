@@ -384,7 +384,7 @@ function update(dt) {
         if (wp.key === 'greet') { leg = 2; triS = S_TURN + 4; progS = S_TURN + 1; } else { leg = 3; triS = S_BRIDGE + 6; } wp = null; hop = time + 6; } }
     // the end, out on the bridge at sunset: she kneels, her face lifted and her eyes closed, and a red dove comes to her hands
     if (state === 'play' && leg === 3 && prog.s > sEnd - 9) { state = 'tableau'; endT = 0; SND.setTrack('aria.mp3', 4); bubble.classList.remove('show'); $('melt').src = 'images/beata.jpg'; $('melt').classList.add('slow'); [2, 4, 5, 7, 9, 11].forEach((n, k) => SND.bell(n, 0.07, 0.4 + k * 0.3)); }
-    if (state === 'tableau') { endT += dt; const p = at(sEnd), k = Math.min(1, endT / 3); stand(beatrice, sEnd, 0, sEnd + 2, -12); kneel(beatrice, smooth01(k));
+    if (state === 'tableau') { endT += dt * HURRY(); const p = at(sEnd), k = Math.min(1, endT / 3); stand(beatrice, sEnd, 0, sEnd + 2, -12); kneel(beatrice, smooth01(k));
       const [tx, tz] = side(at(sEnd - 7), 0, 2.5); me.x += (tx - me.x) * dt * 1.5; me.z += (tz - me.z) * dt * 1.5; me.speed = 0; me.y = floorAt(me.x, me.z) ?? DECK; meG.position.set(me.x, me.y, me.z); faceTo(meG, beatrice.position.x, beatrice.position.z, dt * 3); pose(meG, 0, 0);
       dove.visible = endT > 2; const fw = [Math.sin(beatrice.rotation.y), Math.cos(beatrice.rotation.y)], dk = clamp((endT - 2) / 4, 0, 1), hp = hands(beatrice, fw); dove.position.set(mix(hp.x + 6 * fw[0], hp.x, dk), mix(DECK + 4, hp.y, dk), mix(hp.z + 6 * fw[1], hp.z, dk)); faceTo(dove, beatrice.position.x, beatrice.position.z, 1);
       const fl = Math.sin(time * 20) * (1 - dk * 0.7); dove.userData.wL.rotation.z = fl; dove.userData.wR.rotation.z = -fl;

@@ -376,7 +376,7 @@ function update(dt) {
       if (wpT > t2) { $('melt').classList.remove('show'); document.body.classList.remove('melting'); $('plate').classList.remove('show'); }
       if (wpT > t3) { state = 'play'; bubble.classList.remove('show'); me.yaw = Math.PI - meG.rotation.y; $('melt').classList.remove('quick'); document.body.classList.remove('quick'); pS = nearest(painter.position.x, painter.position.z, wp.s).s; progS = nearest(me.x, me.z, wp.s).s; say(painter, wp.after, 4.2); hop = time + 8; hung = null; const p = at(progS + 3); me.yaw = Math.atan2(p.dx, -p.dz); wp = null; } }
     // the end, at the door of Sant'Agostino: the boy holds up the lantern, and the pilgrims' Madonna is there
-    if (state === 'tableau') { endT += dt; const k = Math.min(1, dt * 1.6); stand(meG, END.F, END.boy, END.look, k); me.x = meG.position.x; me.z = meG.position.z; me.y = meG.position.y; me.speed = 0; stand(painter, END.F, END.man, END.look, k); FIG.pose(painter, 0, 0);
+    if (state === 'tableau') { endT += dt * HURRY(); const k = Math.min(1, dt * 1.6); stand(meG, END.F, END.boy, END.look, k); me.x = meG.position.x; me.z = meG.position.z; me.y = meG.position.y; me.speed = 0; stand(painter, END.F, END.man, END.look, k); FIG.pose(painter, 0, 0);
       if (endT > 1.2 && endT < 1.3) say(painter, 'There. One light, from high on the left, and the rest in the dark. Now look.', 4.5);
       if (endT > 5.0 && endT < 5.1) plate('Madonna di Loreto', "Caravaggio, about 1604–06 · Sant'Agostino, Rome");
       if (endT > 8.0) { $('melt').classList.add('show'); document.body.classList.add('melting'); }

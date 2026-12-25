@@ -34,6 +34,7 @@
   /* the plain next step, always at the foot of the screen while she is playing */
   #goal { position:fixed; left:50%; bottom:108px; transform:translateX(-50%); z-index:6; max-width:92vw; padding:.45em 1.1em; border-radius:999px; background:rgba(36,30,58,.84); color:#f4efe2; border:2px solid rgba(255,201,138,.7); font:600 clamp(15px,2vw,21px) "Iowan Old Style",Palatino,Georgia,serif; text-align:center; pointer-events:none; display:none; } #goal b { color:#ffc98a; }
 </style>
+<script src="../common/start.js"></script>
 <script type="importmap">{ "imports": { "three": "../vendor/three@0.160.0/build/three.module.js", "three/addons/": "../vendor/three@0.160.0/examples/jsm/" } }</script>
 </head>
 <body>
@@ -496,7 +497,7 @@ function update(dt) {
 
     // ---- the figures
     if (state === 'tableau' || state === 'done') {      // each goes to her place among the lilies; the picture composes itself
-      endT += dt;
+      endT += dt * HURRY();
       for (const [o, g, w] of [[me, G, who], [sis, S, other(who)]]) { const sp = SPOT[w], d = Math.hypot(sp.x - o.x, sp.z - o.z);
         if (!o.there) { const v = Math.min(6.5, Math.max(1.2, d * 2.4)) * dt; if (d < 0.12 || endT > 5) { o.there = endT; o.x = sp.x; o.z = sp.z; } else { o.x += (sp.x - o.x) / d * Math.min(d, v); o.z += (sp.z - o.z) / d * Math.min(d, v); o.ph += dt * 9; g.rotation.y += wrap(Math.atan2(sp.x - o.x, sp.z - o.z) - g.rotation.y) * Math.min(1, dt * 8); pose(g, o.ph, Math.min(1, d * 0.8)); } o.y = ground(o.x, o.z); g.position.set(o.x, o.y, o.z); g.rotation.z = 0; }
         else { const k = sstep(0, 1.4, endT - o.there); g.position.set(sp.x, ground(sp.x, sp.z), sp.z); g.rotation.y += wrap(sp.ry - g.rotation.y) * Math.min(1, dt * 4); tableauPose(g, w, k); if (k >= 1) { const L = w === 'dolly' ? TA : TB; if (!L.lit) { setLit(L, true); SND.hiss(); SND.bell(w === 'dolly' ? 7 : 9, 0.07); } } } }

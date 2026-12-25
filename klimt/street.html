@@ -265,6 +265,7 @@ scene.add(woman.root, man.root);
 
 /* ================= state & progression ================= */
 let state = 'title', time = 0, muted = false;
+let adeleTap = false; addEventListener('pointerdown', () => { if (adeleTimer > 0 && adeleTimer < 3.5) adeleTap = true; }, true);
 let adeleSeen = false, adeleTimer = 0, embraceTimer = 0, platedKiss = false, trailTick = 0;
 const ride = {
   s: 6, u: 0, vu: 0, speed: 12.6, lean: 0,
@@ -380,6 +381,7 @@ function update(dt) {
       if (SND.bell) [2, 5, 7, 10].forEach((n, j) => SND.bell(n, 0.06, j * 0.12));
     }
     if (adeleTimer > 0) {
+      if (adeleTap) adeleTimer = Math.min(adeleTimer, .01); adeleTap = false;      /* a tap puts the picture away */
       adeleTimer -= dt;
       if (adeleTimer <= 0) {
         $('melt').classList.remove('show');
@@ -465,7 +467,7 @@ function update(dt) {
       }
       /* Player glides through any ornament within a generous joyous radius */
       if (it.kind !== 'rect' && it.h < 2 && Math.abs(it.u) > 0.3 && ride.s - it.s > 2.7 && ride.s - it.s < 4 && !it.missed) { it.missed = true; if (ride.chain > 4 && SND.puff) SND.puff(0.06); ride.chain = Math.floor(ride.chain / 2); }      /* a miss halves the chain, it does not end it */
-      if (Math.abs(it.s - ride.s) < 2.7 && Math.abs(it.u - ride.u) < 2.6 && Math.abs(it.h - 1.45 - ride.y) < 1.9) {
+      if (Math.abs(it.s - ride.s) < 2.7 && Math.abs(it.u - ride.u) < (it.kind === 'rect' ? 2 : 3.6) && Math.abs(it.h - 1.45 - ride.y) < 1.9) {
         it.got = true;
         ride.picked++; ride.chain++; ride.best = Math.max(ride.best, ride.chain); ride.score += (it.h > 2 ? 25 : 10) * (1 + Math.floor(ride.chain / 5));
         SPARKS.burst(it.mesh.position, it.kind);
