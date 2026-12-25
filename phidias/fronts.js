@@ -14,7 +14,8 @@ export function makeFronts({ THREE, scene, T }) {
   const bat = m => { let b = batches.get(m); if (!b) batches.set(m, b = { pos: [], nor: [], uv: [] }); return b; };
   const lam = o => new THREE.MeshLambertMaterial(o), basic = o => new THREE.MeshBasicMaterial(o);
   const mk = (map, c) => lam({ map, color: c });
-  const M = { marble: mk(T.marble, '#fbf7ec'), marbleWarm: mk(T.marble, '#f2ebd9'), poros: mk(T.plaster, '#eae1cc'), plaster: mk(T.plaster, '#f4ede0'), brick: mk(T.plaster, '#e5dbc6'), tile: mk(T.tile, '#b9442e'), rock: mk(T.rock, '#e2d9c6'),
+  const M = { marble: mk(T.marble, '#fbf7ec'), marbleWarm: mk(T.marble, '#f2ebd9'), poros: mk(T.plaster, '#eae1cc'), plaster: mk(T.plaster, '#f4ede0'), brick: mk(T.plaster, '#e5dbc6'), tile: mk(T.tile, '#e0603c'), rock: mk(T.rock, '#e2d9c6'),
+    wash1: mk(T.plaster, '#fff4dc'), wash2: mk(T.plaster, '#f6c98a'), wash3: mk(T.plaster, '#f3b79a'), wash4: mk(T.plaster, '#e9dcae'), wash5: mk(T.plaster, '#bcd3d6'), dado1: lam({ color: '#b8432e' }), dado2: lam({ color: '#2f68ab' }), dado3: lam({ color: '#d59a36' }),
     blue: lam({ color: '#1f4d8f' }), blueDeep: lam({ color: '#183d76' }), red: lam({ color: '#b53b2a' }), gold: lam({ color: '#daa232', emissive: '#4a3008' }), goldDeep: lam({ color: '#c48a22', emissive: '#3a2204' }), ivory: lam({ color: '#faf3e4', emissive: '#3c3020' }),
     bronze: lam({ color: '#8d6534', emissive: '#221606' }), dark: basic({ color: '#1a1511' }), wood: lam({ color: '#8f6942' }), woodDark: lam({ color: '#4c3826' }), door: lam({ color: '#7d442a' }), green: lam({ color: '#5c754d' }) };
   M.tile.side = THREE.DoubleSide;
@@ -203,13 +204,14 @@ export function makeFronts({ THREE, scene, T }) {
     box(M.marbleWarm, F, m - pass - 0.2, m + pass + 0.2, H + 0.2, H + 0.55, -3.3, 0.15);
   }
   /* ---------- an Athenian house: stone socle and string-course, plastered or ochre walls, cornice band and rafters, framed shuttered windows, recessed prothyron doorway, stone bench, shaded awning, and pithoi ---------- */
-  function house(x, z, ang, W, D, g, k = 0) { const F = frontAt(x, z, ang, W, g), H = 3.5 + (k % 3) * 0.45, wall = [M.plaster, M.marbleWarm, M.poros, M.brick][k % 4], c = [F.P(0, 0), F.P(W, 0), F.P(W, -D), F.P(0, -D)];
+  function house(x, z, ang, W, D, g, k = 0) { const F = frontAt(x, z, ang, W, g), H = 3.5 + (k % 3) * 0.45, wall = [M.wash1, M.wash2, M.wash3, M.wash4, M.wash1, M.wash5][k % 6], c = [F.P(0, 0), F.P(W, 0), F.P(W, -D), F.P(0, -D)];
     const bandM = k % 3 === 0 ? M.red : k % 3 === 1 ? M.blue : M.marbleWarm, shutM = k % 2 ? M.wood : M.woodDark;
     for (const f of sides(c, g)) {
       box(wall, f, 0, f.W, -3.8, H, -0.4, 0);
       /* Stone rubble footing and dressed string-course */
       box(M.rock, f, -0.04, f.W + 0.04, -3.8, 0.62, -0.42, 0.08);
       box(M.poros, f, -0.06, f.W + 0.06, 0.62, 0.74, -0.43, 0.10);
+      box([M.dado1, M.dado2, M.dado3][k % 3], f, -0.02, f.W + 0.02, 0.74, 1.42, -0.41, 0.03); box(M.plaster, f, -0.02, f.W + 0.02, 1.42, 1.5, -0.41, 0.045);      /* a painted dado, as on stuccoed walls */
       /* Upper cornice band and projecting wooden rafter ends under the eaves */
       box(bandM, f, -0.04, f.W + 0.04, H - 0.22, H - 0.06, -0.42, 0.06);
       for (let ru = 0.6; ru < f.W - 0.4; ru += 1.6) box(M.woodDark, f, ru, ru + 0.14, H - 0.10, H + 0.02, 0, 0.26);

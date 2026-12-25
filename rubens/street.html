@@ -234,7 +234,7 @@ const WAY = { bower: { F: F_BOW, s: S_BOW, ...PLAN.bower }, descent: { F: F_DES,
 const END = { F: F_END, s: LEN, ...PLAN.raising };
 const STAGES = [WAY.bower, WAY.descent, END];
 const avoid = [S_BOW, S_DES, LEN - 6]; for (let s = S_IN - 20; s < S_OUT + 14; s += 14) avoid.push(s); for (const a of PLAN.avoid || []) avoid.push(nearest(a[0], a[1]).s);
-const SC = makeScore({ THREE, scene, key: 'rubens', at, nearest: (x, z) => nearest(x, z, progS), LEN, groundY: hAt, blocked, isHouse: inBlock, walkers, slops: true, cry: PLAN.words.cry, paintings: 3, thing: 'patagon', things: 'silver patagons', ditch: 'gutter', avoid, half: 2.6, ditchColor: '#3a3a30', lipColor: '#a09684',
+const SC = makeScore({ THREE, scene, roll: ['barrel', 'Barrel', 'Another barrel! Leap!'], key: 'rubens', at, nearest: (x, z) => nearest(x, z, progS), LEN, groundY: hAt, blocked, isHouse: inBlock, walkers, slops: true, cry: PLAN.words.cry, paintings: 3, thing: 'patagon', things: 'silver patagons', ditch: 'gutter', avoid, half: 2.6, ditchColor: '#3a3a30', lipColor: '#a09684',
   ditches: PLAN.gutters.map(g => nearest(g[0], g[1]).s / LEN), hurdles: PLAN.barrels.map(g => nearest(g[0], g[1]).s / LEN) });
 const LIFE = makeLife({ THREE, scene, FIG, T, at, side, nearest: (x, z) => nearest(x, z), LEN, inBlock, SC, SND, say, meG, rnd, S: { in: S_IN, out: S_OUT, descent: S_DES }, pts: PLAN.life(cW) });      // townspeople standing about, animals, and the comic mishaps (life.js)
 /* ================= the teaching: a great picture is made by a workshop, in order =================

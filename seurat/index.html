@@ -360,6 +360,7 @@ function update(dt) {
     stageTime += dt;
     let dx = (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') || keys.has('KeyQ') ? 1 : 0) + stick.dx;
     let dy = (keys.has('ArrowDown') || keys.has('KeyS') ? 1 : 0) - (keys.has('ArrowUp') || keys.has('KeyW') || keys.has('KeyZ') ? 1 : 0) + stick.dy;
+    if (!dx && !dy && stage < TARGETS.length && time - joy > 1.8) { let b = null, bd = 1e9; for (const d of dots) if (d.trail && time >= d.off) { const e = Math.hypot(d.x - me.x, d.y - me.y); if (e < bd) { bd = e; b = d; } } b = b || { x: TARGETS[stage].u * W, y: TARGETS[stage].v * H }; const q = Math.hypot(b.x - me.x, b.y - me.y) || 1; dx = (b.x - me.x) / q * .45; dy = (b.y - me.y) / q * .45; }      /* let go, and the breeze takes her along the trail */
     const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
     me.moving = m > 0.08;
     // Once everything is found the parasol lifts her by itself, out of the painting.

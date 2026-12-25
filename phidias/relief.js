@@ -21,7 +21,8 @@ export function makeRelief(THREE, o = {}) {
     uInvView: { value: new THREE.Matrix4() },
     uPxAngle: { value: 0.0014 },
     uRelief: { value: 0 },
-    uBare: { value: 0 }
+    uBare: { value: 0 },
+    uDay: { value: 1 }      /* 1: the living, painted city in the morning; 0: pressed into carved stone, as at each staging */
   };
 
   const material = new THREE.ShaderMaterial({
@@ -32,7 +33,7 @@ export function makeRelief(THREE, o = {}) {
     fragmentShader: `
     uniform sampler2D tScene, tDepth;
     uniform vec2 uPx;
-    uniform float uTime, uPxAngle, uRelief, uBare;
+    uniform float uTime, uPxAngle, uRelief, uBare, uDay;
     uniform mat4 uInvProj, uInvView;
     varying vec2 vUv;
 
@@ -72,6 +73,16 @@ export function makeRelief(THREE, o = {}) {
     float linZ(float d, float p22, float p23, float p32, float p33){
       float ndc = d * 2.0 - 1.0;
       return max(-(p22 * ndc + p23) / (p32 * ndc + p33), 0.1);
+    }
+
+    /* The morning sky over Attica: rose and honey low down, clear blue above, long lit clouds, and the ring of hills that Pindar called violet */
+    vec3 daySky(vec3 d){
+      float h = clamp(d.y, 0.0, 1.0), az = atan(d.x, d.z);
+      vec3 c = mix(vec3(1.0, 0.86, 0.68), vec3(0.72, 0.85, 0.90), smoothstep(0.0, 0.16, h)); c = mix(c, vec3(0.30, 0.58, 0.84), smoothstep(0.10, 0.62, h));
+      float sunK = max(dot(normalize(d), normalize(vec3(0.74, 0.30, 0.42))), 0.0); c += vec3(1.0, 0.72, 0.36) * (pow(sunK, 7.0) * 0.30 + pow(sunK, 160.0) * 0.6);
+      vec2 q = vec2(az * 3.2 + uTime * 0.004, h * 15.0); float cl = noise(q) * 0.55 + noise(q * 2.3 + 4.0) * 0.28 + noise(q * 5.1) * 0.17; float band = smoothstep(0.03, 0.10, h) * (1.0 - smoothstep(0.34, 0.60, h));
+      c = mix(c, vec3(1.0, 0.965, 0.90), smoothstep(0.52, 0.74, cl) * band * 0.85); c = mix(c, vec3(0.86, 0.74, 0.80), smoothstep(0.60, 0.80, noise(q + vec2(0.0, 0.55))) * band * 0.30);
+      return min(c, vec3(1.0));
     }
 
     void main(){
@@ -192,6 +203,20 @@ export function makeRelief(THREE, o = {}) {
       blueGround = mix(blueGround, vec3(0.045, 0.115, 0.245), clamp(undercut * 0.90, 0.0, 0.90));
       col = mix(col, blueGround, far);
 
+      /* THE LIVING CITY (uDay = 1): every colour as it was painted, warm sun and violet shade, a brush in place of the chisel, and the morning haze */
+      if (uDay > 0.001) {
+        vec4 vp = uInvProj * vec4(vUv * 2.0 - 1.0, 1.0, 1.0); vec3 ray = normalize((uInvView * vec4(vp.xyz / vp.w, 0.0)).xyz), skyC = daySky(ray), hazeC = daySky(normalize(vec3(ray.x, 0.02, ray.z)));
+        float lit = smoothstep(0.14, 0.62, ndotl * 0.68 + 0.30); vec3 live = mix(sc, liveCol, isLiving);
+        vec3 dc3 = mix(live * vec3(0.70, 0.66, 0.82), live * vec3(1.07, 1.02, 0.93), mix(lit, 1.0, isLiving * 0.75));
+        float g3 = dot(dc3, vec3(0.299, 0.587, 0.114)); dc3 = clamp(mix(vec3(g3), dc3, 1.22), 0.0, 1.0);
+        dc3 *= 1.0 + (noise(px * vec2(0.05, 0.16)) - 0.5) * 0.10 + (gScreen - 0.5) * 0.05;
+        float hz = 1.0 - exp(-max(dist - 30.0, 0.0) * 0.0021); vec3 hill = mix(vec3(0.60, 0.50, 0.70), hazeC, 0.42);
+        float near = 1.0 - smoothstep(30.0, 190.0, dist);
+        dc3 = mix(dc3, vec3(0.24, 0.15, 0.14), clamp(silhouette * 0.62 + crease * 0.16 + undercut * 0.30, 0.0, 0.7) * (0.22 + 0.78 * near));
+        dc3 = mix(dc3, hazeC, hz * 0.62); dc3 = mix(dc3, hill, smoothstep(520.0, 900.0, dist) * 0.9);
+        col = mix(col, mix(dc3, skyC, far), uDay);
+      }
+
       /* Step 2 at each staging (uRelief > 0): upper and lower carved frieze moulding shadow framing the block */
       if (uRelief > 0.01) {
         float frameTop = smoothstep(0.042, 0.012, 1.0 - vUv.y);
@@ -215,7 +240,7 @@ export function makeRelief(THREE, o = {}) {
         col = mix(col, bareStone, bareK);
       }
 
-      col *= 1.0 + chiselTex;
+      col *= 1.0 + chiselTex * (1.0 - uDay * 0.8);
       gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
     }`
   });
@@ -231,7 +256,7 @@ export function makeRelief(THREE, o = {}) {
       uniforms.uInvView.value.copy(camera.matrixWorld);
       uniforms.uPxAngle.value = 2 * Math.tan(camera.fov * Math.PI / 360) / heightPx;
       uniforms.uRelief.value = relief;
-      uniforms.uBare.value = bare;
+      uniforms.uBare.value = bare; uniforms.uDay.value = 1 - Math.min(1, Math.max(relief * 1.6, bare * 3));
     },
     setMatLiving(mat, yes = true) {
       if (!mat || mat.transparent) return;

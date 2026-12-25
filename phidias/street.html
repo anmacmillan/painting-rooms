@@ -125,19 +125,21 @@ const shadowM = basic({ color: 0, transparent: true, opacity: 0, depthWrite: fal
 const on = (o, cast = true, recv = true) => { o.traverse(m => { if (m.isMesh) { m.castShadow = cast; m.receiveShadow = recv; } }); return o; };
 
 /* ---- the ground itself (Rule 5): pale carved Pentelic marble and Attic limestone ledges, laid stone slabs on the Panathenaic Way (courses and breaks both ways, worn lighter down the centre), and cool silver-olive Attic slopes (NO brown earth, NO wooden planks) ---- */
+const tTurf = FR.canvasTex(256, 256, (g, w, h) => { let sd = 17; const q = () => (sd = (sd * 16807) % 2147483647) / 2147483647; g.fillStyle = '#e9e4d6'; g.fillRect(0, 0, w, h);      /* loose brush marks, pale so that the painted ground colour carries */
+  for (let k = 0; k < 900; k++) { const x = q() * w, y = q() * h, l = 5 + q() * 14; g.strokeStyle = ['rgba(255,255,244,.55)', 'rgba(176,164,132,.40)', 'rgba(214,204,176,.6)'][k % 3]; g.lineWidth = 1.5 + q() * 2.5; for (const [ox, oy] of [[0, 0], [w, 0], [-w, 0], [0, h], [0, -h]]) { g.beginPath(); g.moveTo(x + ox, y + oy); g.lineTo(x + ox + l * .35, y + oy - l); g.stroke(); } } }); tTurf.wrapS = tTurf.wrapT = THREE.RepeatWrapping;
 const roadHalf = s => s < 196 ? 5.2 : s < S_GATE - 20 ? 4.6 : s < S_GATE + 12 ? 4.8 : 5.2;
 { const X0 = -200, Z0 = -130, N = 140, ST = 800 / 140, g = new THREE.PlaneGeometry(800, 800, N, N), p = g.attributes.position, col = [], uv = g.attributes.uv;
-  const cMarble = C('#f1eadb'), cAgora = C('#f4eee0'), cLimestone = C('#e6decb'), cSage = C('#9aad86'), cOlive = C('#7f946c'), cRock = C('#e4dcc9'), cRockShad = C('#cec5b0'), cWay = C('#f7f2e5'), cAcro = C('#f0e9d9'), c = new THREE.Color(), cTmp = new THREE.Color();
+  const cMarble = C('#d9c07a'), cAgora = C('#e2c08c'), cLimestone = C('#cdbb78'), cSage = C('#8fae4c'), cOlive = C('#6f9440'), cRock = C('#dcc6a4'), cRockShad = C('#b39a86'), cWay = C('#e6bd84'), cAcro = C('#fbeed2'), c = new THREE.Color(), cTmp = new THREE.Color();
   for (let i = 0; i < p.count; i++) { const x = X0 + N * ST / 2 + p.getX(i), z = Z0 + N * ST / 2 - p.getY(i), n = nearest(x, z), y = ground(x, z, false), e = 3.5, sl = Math.hypot(hBase(x + e, z) - hBase(x - e, z), hBase(x, z + e) - hBase(x, z - e)) / (2 * e);
     p.setXYZ(i, x, y - (n.d < corr(n.s) + 3 ? 0 : 0.02), z); uv.setXY(i, x / 9, z / 9);
     const rw = roadHalf(n.s), patch = 0.5 + 0.5 * Math.sin(x * 0.045 + z * 0.035 + Math.sin(z * 0.025) * 1.4), patch2 = 0.5 + 0.5 * Math.cos(x * 0.03 - z * 0.05 + Math.sin(x * 0.04) * 1.2);
     const inAgoraSq = n.s < 196 && n.d < 130 && x > -95 && x < 140 && z > -75 && z < 195;
-    c.copy(inAgoraSq ? cAgora : cMarble);
+    c.copy(inAgoraSq ? cAgora : cMarble); if (inAgoraSq) { c.lerp(cSage, .85 * sstep(rw + 1.2, rw + 7, n.d) * sstep(.25, .6, patch * .6 + patch2 * .55)); }      /* the open square: trodden earth by the road, spring grass in drifts beyond it */
     /* Light carved limestone ledges and silver-green Attic scrub outside the paved square */
     if (!inAgoraSq) {
       c.lerp(cLimestone, 0.35 + 0.25 * patch);
       const scrubZone = sstep(rw + 5.5, rw + 18.0, n.d) * (1 - sstep(0.24, 0.42, sl));
-      c.lerp(cSage, (0.34 + 0.28 * patch) * scrubZone);
+      c.lerp(cSage, (0.62 + 0.30 * patch) * scrubZone);
       c.lerp(cOlive, 0.26 * patch2 * sstep(rw + 10.0, rw + 28.0, n.d) * (1 - sstep(0.24, 0.42, sl)));
     }
     /* The Acropolis rock and steep crags: pale carved Attic limestone */
@@ -146,37 +148,14 @@ const roadHalf = s => s < 196 ? 5.2 : s < S_GATE - 20 ? 4.6 : s < S_GATE + 12 ? 
     else c.copy(cAcro).lerp(cMarble, 0.25 * patch);
     c.lerp(cWay, (1 - sstep(rw - 0.6, rw + 0.6, n.d)) * 0.96);
     col.push(c.r, c.g, c.b); }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, lam({ map: tEarth, vertexColors: true })); scene.add(m);
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, lam({ map: tEarth, vertexColors: true })); scene.add(m); m.material.map = tTurf;
   /* Draped 3D ribbon for the Panathenaic Way: pale Pentelic/limestone laid paving slabs with running-bond ashlar joints both ways, worn brighter down the centre, and thick raised marble kerbs */
   const roadTex = FR.canvasTex(512, 512, (ctx, w, h) => {
-    ctx.fillStyle = '#ddd4c0'; ctx.fillRect(0, 0, w, h); /* carved limestone shoulder */
-    ctx.fillStyle = '#f2ebdc'; ctx.fillRect(42, 0, w - 84, h); /* laid pale marble slabs */
-    let sd = 91; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-    const sPal = ['#f4eee0', '#ede6d5', '#f7f2e5', '#eae2d0', '#f3ecdd'];
-    const rows = 8, rh = h / rows, baseCols = [42, 128, 214, 300, 386, 470];
-    for (let row = 0; row < rows; row++) {
-      const y0 = row * rh, shift = (row % 2) * 43;
-      for (let c = 0; c < baseCols.length - 1; c++) {
-        let x0 = baseCols[c] + (c > 0 ? shift : 0);
-        let x1 = baseCols[c + 1] + (c < baseCols.length - 2 ? shift : 0);
-        if (x0 >= 470) continue;
-        x1 = Math.min(470, x1);
-        const cx = (x0 + x1) * 0.5, centerWear = 1 - Math.min(1, Math.abs(cx - w * 0.5) / (w * 0.40));
-        ctx.fillStyle = centerWear > 0.45 ? '#faf6ec' : sPal[(row * 3 + c) % sPal.length];
-        ctx.fillRect(x0, y0, x1 - x0, rh);
-        /* Fine chisel dressing across each slab */
-        ctx.strokeStyle = 'rgba(130, 120, 102, 0.14)'; ctx.lineWidth = 2;
-        for (let k = 0; k < 8; k++) { const sx = x0 + 6 + r() * Math.max(4, x1 - x0 - 18), sy = y0 + 6 + r() * (rh - 12); ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + 12, sy - 4); ctx.stroke(); }
-        /* Chiselled bevelled slab joints BOTH ways: dark recessed groove + luminous marble arris */
-        ctx.fillStyle = '#6c6252'; ctx.fillRect(x0, y0, x1 - x0, 4); ctx.fillRect(x0, y0, 3.5, rh);
-        ctx.fillStyle = '#ffffff'; ctx.fillRect(x0, y0 + 4, x1 - x0, 2.5); ctx.fillRect(x0 + 3.5, y0, 2.5, rh);
-      }
-      if (shift > 0) {
-        ctx.fillStyle = '#ede6d5'; ctx.fillRect(42, y0, shift, rh);
-        ctx.fillStyle = '#6c6252'; ctx.fillRect(42, y0, shift, 4); ctx.fillRect(42, y0, 3.5, rh);
-        ctx.fillStyle = '#ffffff'; ctx.fillRect(42, y0 + 4, shift, 2.5);
-      }
-    }
+    let sd = 91; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;      /* the Panathenaic Way was a gravelled earth road: rolled gravel, two cart ruts, pebbles */
+    ctx.fillStyle = '#c9b566'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = '#e2b67c'; ctx.fillRect(42, 0, w - 84, h);
+    for (let k = 0; k < 240; k++) { const x = 42 + r() * (w - 84), y = r() * h, q = 10 + r() * 34; ctx.fillStyle = ['rgba(244,208,152,.35)', 'rgba(196,142,88,.22)', 'rgba(250,222,176,.35)'][k % 3]; for (const o of [-h, 0, h]) { ctx.beginPath(); ctx.ellipse(x, y + o, q * .5, q, 0, 0, 7); ctx.fill(); } }
+    for (const x of [w * .33, w * .67]) { ctx.fillStyle = 'rgba(168,112,66,.42)'; ctx.fillRect(x - 11, 0, 22, h); ctx.fillStyle = 'rgba(255,232,190,.5)'; ctx.fillRect(x - 15, 0, 4, h); }
+    for (let k = 0; k < 170; k++) { const x = 48 + r() * (w - 96), y = 6 + r() * (h - 12), q = 2 + r() * 4.5; ctx.fillStyle = 'rgba(96,62,40,.5)'; ctx.beginPath(); ctx.ellipse(x + 1.5, y + 2, q, q * .75, 0, 0, 7); ctx.fill(); ctx.fillStyle = ['#f4e2c0', '#d8a878', '#efe6d4', '#c98f6a'][k % 4]; ctx.beginPath(); ctx.ellipse(x, y, q, q * .75, 0, 0, 7); ctx.fill(); }
     /* Raised carved Pentelic marble kerb blocks framing both sides of the Way */
     for (const kx of [16, w - 42]) {
       ctx.fillStyle = '#e7dfd0'; ctx.fillRect(kx, 0, 26, h);
@@ -203,9 +182,9 @@ const roadHalf = s => s < 196 ? 5.2 : s < S_GATE - 20 ? 4.6 : s < S_GATE + 12 ? 
   const rGeo = new THREE.BufferGeometry(); rGeo.setAttribute('position', new THREE.Float32BufferAttribute(rPos, 3)); rGeo.setAttribute('normal', new THREE.Float32BufferAttribute(rNor, 3)); rGeo.setAttribute('uv', new THREE.Float32BufferAttribute(rUv, 2)); rGeo.setIndex(rIdx); rGeo.computeVertexNormals();
   const rMesh = new THREE.Mesh(rGeo, lam({ map: roadTex, polygonOffset: true, polygonOffsetFactor: -1 })); scene.add(rMesh);
 
-  const far = new THREE.Mesh(new THREE.CircleGeometry(3000, 40), lam({ map: tEarth, color: '#ebe3d2' })); far.rotation.x = -Math.PI / 2; far.position.set(150, -6, 250); scene.add(far);
+  const far = new THREE.Mesh(new THREE.CircleGeometry(3000, 40), lam({ map: tTurf, color: '#b9b870' })); far.rotation.x = -Math.PI / 2; far.position.set(150, -6, 250); scene.add(far);
   /* Two overlapping low distant rings of carved-marble Attic hills on the far horizon (unlabelled, gently undulating so the world never ends in a bare dune) */
-  for (const [rad, baseH, amp, colHex, ph] of [[860, 4, 24, '#e5ddca', 0.4], [1260, 14, 38, '#dcd3be', 1.9]]) {
+  for (const [rad, baseH, amp, colHex, ph] of [[860, 8, 52, '#9a86b4', 0.4], [1260, 30, 96, '#a893c4', 1.9]]) {
     const segs = 128, pos = [], idx = [];
     for (let i = 0; i <= segs; i++) {
       const a = (i / segs) * Math.PI * 2, cx = 160 + Math.cos(a) * rad, cz = 240 + Math.sin(a) * rad;
@@ -325,6 +304,18 @@ for (const [s, sd, du] of [[7, -1, 0], [11, 1, 0], [15, -1, 0], [20, 1, 0], [26,
 for (const [s, sd] of [[22, 1], [66, -1], [116, 1], [168, -1], [190, 1]]) { const p = at(s), [x, z] = side(p, 0, (roadHalf(s) + 1.25) * sd); FR.horos(x, z, Math.atan2(-p.dz * sd * -1, p.dx * sd * -1) + Math.PI / 2, hAt(x, z)); }
 for (const [i, [x, z, a]] of [[26, 76, 1.2], [-34, 42, 1.5], [-34, 56, 1.5], [-34, 68, 1.5], [174, 232, -1.6], [173, 272, -1.5], [248, 431, 0.2], [272, 433, 0.15], [306, 434, 0.22], [352, 424, 0.25], [382, 421, 0.1]].entries()) FR.stele(x, z, a, hAt(x, z), i);
 const inFoot = (x, z) => feet.some(p => inPoly(p, x, z));
+M.marble.color.setRGB(1.42, 1.38, 1.30); M.marbleWarm.color.setRGB(1.36, 1.28, 1.14); M.poros.color.setRGB(1.36, 1.27, 1.10);      /* new-cut Pentelic marble, white in the sun */
+/* the festival: spring grass and poppies along the whole road, and garlands with ribbons from house to house */
+{ let sd = 4021; const q = () => (sd = (sd * 16807) % 2147483647) / 2147483647, O = new THREE.Object3D(), tuftG = new THREE.ConeGeometry(.075, .5, 3), headG = new THREE.IcosahedronGeometry(.13, 0);
+  const T1 = [], F1 = []; for (let k = 0; k < 3400; k++) { const s = q() * LEN, p = at(s), sd1 = q() < .5 ? -1 : 1, v = roadHalf(s) + 1.1 + Math.pow(q(), 1.7) * 22, [x, z] = side(p, 0, v * sd1); if (nearest(x, z).d < roadHalf(s) + .9 || inFoot(x, z) || inAcro(x, z) && q() < .7) continue; const y = ground(x, z, false); if (k % 5 < 3) T1.push([x, y, z]); else for (let j = 0; j < 3; j++) F1.push([x + (q() - .5) * 1.5, y, z + (q() - .5) * 1.5, k % 4]); }
+  const tm = new THREE.InstancedMesh(tuftG, lam({ color: '#ffffff' }), T1.length), fm = new THREE.InstancedMesh(headG, lam({ color: '#ffffff' }), F1.length), c = new THREE.Color();
+  T1.forEach((a, i) => { O.position.set(a[0], a[1] + .2, a[2]); O.rotation.set((q() - .5) * .5, q() * 6, (q() - .5) * .5); O.scale.setScalar(.7 + q() * .9); O.updateMatrix(); tm.setMatrixAt(i, O.matrix); tm.setColorAt(i, c.set(['#7fae3e', '#a6c455', '#5f9438'][i % 3])); });
+  F1.forEach((a, i) => { O.position.set(a[0], a[1] + .34 + q() * .16, a[2]); O.rotation.set(q(), q() * 6, 0); O.scale.set(1, .7, 1); O.updateMatrix(); fm.setMatrixAt(i, O.matrix); fm.setColorAt(i, c.set(['#e2351f', '#e2351f', '#fff2d8', '#8a5cc0'][a[3]])); });
+  scene.add(tm, fm);
+  const leaf = lam({ color: '#4f8a3a' }), rib = ['#d8412c', '#f4ead2', '#2f68ab', '#e0a02e'].map(k => lam({ color: k, side: THREE.DoubleSide })), rg = new THREE.PlaneGeometry(.26, 1.5); rg.translate(0, -.75, 0); const ribs = rib.map(() => []);
+  for (let s = 214, n = 0; s <= 338; s += 20.5, n++) { const p = at(s), W = 8.8, [ax, az] = side(p, 0, -W), [bx, bz] = side(p, 0, W), ya = Math.max(hAt(ax, az), hAt(bx, bz), hAt(p.x, p.z)) + 6.6, pts = []; for (let i = 0; i <= 16; i++) { const u = i / 16; pts.push(new V3(mix(ax, bx, u), ya - 1.5 * (1 - (2 * u - 1) ** 2), mix(az, bz, u))); }
+    const g = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, .15, 6), leaf); scene.add(g); const ry = Math.atan2(p.dx, p.dz); for (let i = 1; i < 16; i++) ribs[(i + n) % 4].push([pts[i], ry]); }
+  ribs.forEach((L, k) => { const m = new THREE.InstancedMesh(rg, rib[k], L.length); L.forEach(([v, ry], i) => { O.position.copy(v); O.rotation.set(0, ry, 0); O.scale.set(1, .6 + (i % 3) * .3, 1); O.updateMatrix(); m.setMatrixAt(i, O.matrix); }); scene.add(m); }); }
 /* Trees, Mediterranean scrub, and limestone crags: stylised as carved, painted stone relief forms and batched by material for 60 fps */
 { const leafTex = FR.canvasTex(256, 256, (ctx, w, h) => {
     ctx.fillStyle = '#c8beaa'; ctx.fillRect(0, 0, w, h);
@@ -342,9 +333,9 @@ const inFoot = (x, z) => feet.some(p => inPoly(p, x, z));
   });
   leafTex.wrapS = leafTex.wrapT = THREE.RepeatWrapping;
   const mkLeaf = c => lam({ map: leafTex, color: c });
-  const planeL = [mkLeaf('#7c9268'), mkLeaf('#8ea378'), mkLeaf('#6a8058')], oliveL = [mkLeaf('#8ea27c'), mkLeaf('#a0b28e'), mkLeaf('#798e68')];
-  const cypL = [mkLeaf('#2c4938'), mkLeaf('#375844'), mkLeaf('#223b2c')], scrubL = [mkLeaf('#849872'), mkLeaf('#96a882'), mkLeaf('#728660'), mkLeaf('#9aa47c')];
-  const trunkM = lam({ map: tRock, color: '#d4cab6' }), oliveTrM = lam({ map: tRock, color: '#c6bca8' });
+  const planeL = [mkLeaf('#7fae4e'), mkLeaf('#98c060'), mkLeaf('#5f9140')], oliveL = [mkLeaf('#a3bd7c'), mkLeaf('#b9cf96'), mkLeaf('#86a562')];
+  const cypL = [mkLeaf('#33704a'), mkLeaf('#418657'), mkLeaf('#275a3c')], scrubL = [mkLeaf('#8fb050'), mkLeaf('#a8c264'), mkLeaf('#749a42'), mkLeaf('#c2bb5c')];
+  const trunkM = lam({ map: tRock, color: '#a98660' }), oliveTrM = lam({ map: tRock, color: '#9a7a58' });
   const tBat = new Map(), dObj = new THREE.Object3D(), vTmp = new V3(), nTmp = new V3(), nMat = new THREE.Matrix3();
   const put = (geo, mat, px, py, pz, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) => {
     let b = tBat.get(mat); if (!b) tBat.set(mat, b = { pos: [], nor: [], uv: [] });
@@ -600,7 +591,7 @@ const me = { x: 0, z: 0, y: 0, vy: 0, yaw: 0, air: false, ph: 0, speed: 0, lean:
 const plate = (st) => { SC.award(st.title, null, st.title); $('plate').innerHTML = `<i>${st.title}</i><span>${st.line}</span>` + (st.quote ? `<em>${st.quote}</em>` : ''); $('plate').classList.add('show'); };
 const bubble = $('bubble'); function say(g, text, secs) { bubble.textContent = text; bubble.classList.add('show'); bubbleG = g; bubbleT = time + (secs || 3.5); }
 const warn = (t, secs = 2.2) => { $('warn').textContent = t; $('warn').classList.add('show'); warnT = time + secs; };
-const SC = makeScore({ THREE, scene, key: 'phidias', at, nearest: (x, z) => nearest(x, z, progS), LEN, groundY: hAt, blocked, isHouse: () => false, walkers: [], slops: false, washing: false, hurdles: [], ditches: [], paintings: STAGES.length, thing: 'owl', things: 'silver owls', avoid: [S1, S2, S3, S_GATE - 6, LEN - 6], half: 3 });
+const SC = makeScore({ THREE, scene, roll: ['drum', 'Column drum', 'The columns are stacks of these. Leap!'], key: 'phidias', at, nearest: (x, z) => nearest(x, z, progS), LEN, groundY: hAt, blocked, isHouse: () => false, walkers: [], slops: false, washing: false, hurdles: [], ditches: [], paintings: STAGES.length, thing: 'owl', things: 'silver owls', avoid: [S1, S2, S3, S_GATE - 6, LEN - 6], half: 3 });
 /* ================= the teaching: the marble was painted, and the paint is what time took =================
    What the level asks her to do. Before each of the three stagings on the road a colour-grinder waits at the wayside with what the painters at that block need: blue for
    the ground behind the figures; dark paint and a brush for what was never carved (a rope on a bolting bull, olive branches, staffs); colours for the patterns on the dresses. She must

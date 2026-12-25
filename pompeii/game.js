@@ -119,8 +119,8 @@ function say(g, text, secs) { bubble.textContent = text; bubble.classList.add('s
 const warn = (t, secs = 2.4) => { $('warn').textContent = t; $('warn').classList.add('show'); warnT = time + secs; };
 const plate = (title, line, quote) => { $('plate').innerHTML = (title ? `<i>${title}</i>` : '') + (line ? `<span>${line}</span>` : '') + (quote ? `<em>${quote}</em>` : ''); $('plate').classList.add('show'); };
 const blocked = (x, z) => { if (TOWN.wall(x, z)) return true; const n = nearest(x, z); if (n.d > RT.half(n.s) + 8.5) return true; return LIFE.blocked(x, z); };
-const SC = makeScore({ THREE, scene, key: 'pompeii', at, nearest: (x, z) => RT.nearest(x, z, null, null), LEN, groundY: hAt, blocked, isHouse: (x, z) => TOWN.wall(x, z), walkers: [], slops: false, washing: false, hurdles: [], ditches: [], paintings: 3, thing: 'sestertius', things: 'sesterces',
-  avoid: [0, S_NEO, sBlue, S_CROSS, sDog, sBlack, LEN - 4, ...STONES.map(s => s.s)], half: 1.05, par: 150 });
+const SC = makeScore({ THREE, scene, roll: ['rock', 'Rolling rock', 'The mountain throws these. Leap!'], key: 'pompeii', at, nearest: (x, z) => RT.nearest(x, z, null, null), LEN, groundY: hAt, blocked, isHouse: (x, z) => TOWN.wall(x, z), walkers: [], slops: false, washing: false, hurdles: [], ditches: [], paintings: 3, thing: 'sestertius', things: 'sesterces',
+  avoid: [0, S_NEO, sBlue, S_CROSS, sDog, sBlack, LEN - 4, ...STONES.map(s => s.s)], half: 1.05, room: 6, par: 150 });
 const ROAD = RUN({ at, nearest: (x, z) => nearest(x, z), max: 1.5 }), LD = LEAD(), markAt = new V3();
 const STAGES = HOUSE.stages;      /* neo, dog, wall */
 function syncPips() {

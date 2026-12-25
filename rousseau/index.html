@@ -106,7 +106,7 @@ function garlands() {
 }
 const need = () => 6 + 2 * found.filter(Boolean).length;                  // each friend wants a few more than the last
 let basket = 0, askT = 0;
-function eat(x, y) { eaten++; if (basket < need() && ++basket === need() && !found.every(Boolean) && ARC) ARC.big('Now feed a friend!'); pts(feast ? 20 : 10, x, y - 60); burst(x, y, ['#f28c1e', '#ffc04a', '#fff0b0'], 4); }
+function eat(x, y) { eaten++; if (basket < need() && ++basket === need() && !found.some(Boolean) && ARC) ARC.big('Now feed a friend!'); pts(feast ? 20 : 10, x, y - 60); burst(x, y, ['#f28c1e', '#ffc04a', '#fff0b0'], 4); }
 function fruits(dt) {
   const mx = me.x, my = me.y - 40;
   for (const f of fruit) { if (time < f.off) continue; const d = Math.hypot(f.x - mx, f.y - my); if (d < 105) { f.off = time + 11; eat(f.x, f.y); } }
@@ -327,7 +327,7 @@ function draw() {
       const bx = X(best.u * W), by = Y(best.v * H), pul = 1 + 0.1 * Math.sin(time * 5), pad = 70 * cv.width / innerWidth;
       const full = basket >= need(), a1 = -Math.PI / 2 + 6.283 * basket / need(); c.lineCap = 'round'; c.strokeStyle = 'rgba(20,30,16,.5)'; c.lineWidth = 15 / sc; c.beginPath(); c.arc(bx, by, 125 / sc, 0, 7); c.stroke(); c.strokeStyle = full ? '#ffd23c' : '#f28c1e'; c.lineWidth = (full ? 13 * pul : 10) / sc; c.beginPath(); c.arc(bx, by, 125 * (full ? pul : 1) / sc, -Math.PI / 2, full ? 7 : a1); c.stroke();
       { const d = cv.width / innerWidth, tx = w / 2, ty = 40 * d; c.font = `800 ${28 * d}px Palatino,Georgia,serif`; c.textAlign = 'center'; c.lineWidth = 6 * d; c.strokeStyle = '#2c1606'; c.fillStyle = full ? '#ffd23c' : '#ffb45a'; const s = full ? 'Feed him!' : `Oranges ${basket} / ${need()}`; c.lineJoin = 'round'; c.strokeText(s, tx, ty); c.fillText(s, tx, ty); }
-      if (bx < pad || by < pad || bx > w - pad || by > h - pad) { const a = Math.atan2(by - h / 2, bx - w / 2); c.save(); c.translate(Math.max(pad, Math.min(w - pad, bx)), Math.max(pad * 1.6, Math.min(h - pad, by))); c.rotate(a); c.scale(pad / 70 * pul, pad / 70 * pul); c.fillStyle = '#ffd23c'; c.strokeStyle = '#2c1606'; c.lineWidth = 5; c.beginPath(); c.moveTo(34, 0); c.lineTo(-14, -28); c.lineTo(-4, 0); c.lineTo(-14, 28); c.closePath(); c.stroke(); c.fill(); c.restore(); }
+      if (bx < pad || by < pad || bx > w - pad || by > h - pad) { const a = Math.atan2(by - h / 2, bx - w / 2); c.save(); c.translate(Math.max(pad, Math.min(w - pad, bx)), Math.max(pad * 2.4, Math.min(h - pad, by))); c.rotate(a); c.scale(pad / 70 * pul, pad / 70 * pul); c.fillStyle = '#ffd23c'; c.strokeStyle = '#2c1606'; c.lineWidth = 5; c.beginPath(); c.moveTo(34, 0); c.lineTo(-14, -28); c.lineTo(-4, 0); c.lineTo(-14, 28); c.closePath(); c.stroke(); c.fill(); c.restore(); }
     }
   }
   for (const p of parts) {

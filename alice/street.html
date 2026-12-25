@@ -313,7 +313,7 @@ const blockQueen = (x, z) => Math.abs(x) > 12.6 || z > QZ + 2.4 || z < CRQ[1] - 
 
 
 /* ================= points (common/score.js). Nothing here can be failed. ================= */
-const SC = makeScore({ THREE, scene, key: 'alice', at: s => ({ x: 0, z: -s, dx: 0, dz: -1 }), nearest: (x, z) => ({ s: -z, d: Math.abs(x) }), LEN: 400, par: 330, groundY: () => 0, blocked: () => true, paintings: 6,
+const SC = makeScore({ THREE, scene, roll: ['hedgehog', 'Hedgehog', 'The Queen plays croquet with these. Leap!'], key: 'alice', at: s => ({ x: 0, z: -s, dx: 0, dz: -1 }), nearest: (x, z) => ({ s: -z, d: Math.abs(x) }), LEN: 400, par: 330, groundY: () => 0, blocked: () => true, paintings: 6,
   thing: 'sovereign', things: 'gold sovereigns', washing: false, ditches: [], hurdles: [], powerups: false });
 // the coins are the level's own, laid by hand and given to the score to look after; they and Alice are the only colour in the drawing
 function coin(G, x, y, z) { const g = new THREE.Group(), mats = [ENG.keepColour(new THREE.MeshBasicMaterial({ color: '#f2c230' })), ENG.keepColour(new THREE.MeshBasicMaterial({ color: '#b07f14' }))];
