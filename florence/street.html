@@ -368,7 +368,8 @@ function update(dt) {
       if (state === 'play' && leg === 2) { const near = prog.s > TC.sG - 24 && prog.s < TC.sG + 6, dL = Math.hypot(me.x - TC.L[0], me.z - TC.L[1]);
         if (!TC.screened && near) { g = 'They are watching! Go and stand by the other lady';
           if (!TC.told2) { TC.told2 = true; TC.nag = time + 13; say(TC.g1, 'See how young Alighieri hurries after Monna Bice! Whom do you love, boy?', 5.5); } else if (time > TC.nag && time > bubbleT) { TC.nag = time + 12; say(TC.g2, 'He will not say! Then we shall find it out.', 4); }
-          if (dL < 1.7 && Math.abs(me.speed) < 1.5) { TC.screened = true; me.speed = 0; SC.keep('screen', { title: 'The screen: a lady he let them think he loved', emoji: '🎭' }); SC.gain(30, 'A screen for the truth'); say(TC.g1, 'Aha! So it is this lady he loves. Wait till all Florence hears of it!', 5); } }
+          if (dL < 14 && go > 0.3 && Math.abs(turn) < 0.4) { let d = Math.atan2(TC.L[0] - me.x, -(TC.L[1] - me.z)) - me.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); me.yaw += clamp(d * dt * 14, -0.3, 0.3); }      /* he drifts to her side if he just runs on */
+          if (dL < 2.2) { TC.screened = true; me.speed = 0; SC.keep('screen', { title: 'The screen: a lady he let them think he loved', emoji: '🎭' }); SC.gain(30, 'A screen for the truth'); say(TC.g1, 'Aha! So it is this lady he loves. Wait till all Florence hears of it!', 5); } }
         TC.halo.visible = !TC.screened && near; TC.halo.scale.setScalar(1.5 * (1 + 0.2 * Math.sin(time * 4.2)) * (time > TC.nag - 5 ? 1.5 : 1)); }
       else TC.halo.visible = false;
       TC.open += ((TC.screened ? 1 : 0) - TC.open) * Math.min(1, dt * 2); const far = Math.abs(prog.s - TC.sG) > 150 || state === 'title';

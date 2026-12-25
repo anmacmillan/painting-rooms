@@ -436,7 +436,7 @@ LINE_SPECS.forEach((ln, li) => {
     sp.scale.set(0.76, 0.76, 1);
     sp.renderOrder = 25;
     bayGroup.add(sp);
-    chimeDrops.push({ sp, mat, x, z, noteIdx: j, lineIdx: li, rung: false, popT: 0 });
+    chimeDrops.push({ sp, mat, x, x0: x, z, noteIdx: j, lineIdx: li, rung: false, popT: 0 });
   }
 });
 
@@ -743,8 +743,9 @@ function updateSprayAndChimes(dt) {
     cd.sp.scale.set(pulse, pulse, 1);
     cd.mat.opacity = 0.94 * shared.uBayFade.value;
 
-    /* Generous joyful pickup — missing costs nothing */
-    if (Math.hypot(boat.x - cd.x, boat.z - cd.z) < 2.25) {
+    /* the drops lean towards her as she comes near, and a near miss counts */
+    { const dd = Math.hypot(boat.x - cd.x, boat.z - cd.z); if (dd < 9) cd.x += (boat.x - cd.x) * Math.min(1, dt * 3.2 * (1 - dd / 9)); }
+    if (Math.hypot(boat.x - cd.x, boat.z - cd.z) < 2.9) {
       cd.rung = true;
       cd.popT = 0;
       boat.chimesRung++;
@@ -780,7 +781,7 @@ function resetWorld() {
   boat.chimesRung = 0; boat.draftTime = 0; boat.crestsFloated = 0;
   boat.cameraY = 2.6; boat.cameraX = 0; boat.cameraFov = 42;
 
-  for (const cd of chimeDrops) { cd.rung = false; cd.popT = 0; cd.sp.visible = true; }
+  for (const cd of chimeDrops) { cd.x = cd.x0; cd.rung = false; cd.popT = 0; cd.sp.visible = true; }
   for (const d of burstDrops) { d.life = 0; d.sp.visible = false; }
 
   shared.uStorm.value = 0;

@@ -788,7 +788,7 @@ cv.addEventListener('pointermove', e => {
   } else if (G.state === 'register') {
     const mx = e.clientX - drag.lastX, my = e.clientY - drag.lastY;
     drag.lastX = e.clientX; drag.lastY = e.clientY;
-    const sens = 0.00014;
+    const sens = 0.0003;
     G.regOffset.x = clamp(G.regOffset.x + mx * sens, -0.05, 0.05);
     G.regOffset.y = clamp(G.regOffset.y + my * sens, -0.04, 0.04);
   }
@@ -825,7 +825,7 @@ function startRegister(idx) {
   drag.active = false; drag.dx = drag.dy = 0; stickEl.style.display = 'none';
 
   $('kTitle').textContent = `Block ${idx + 1} · ${info.name}`;
-  $('kSub').textContent = 'Slide the colour block into register (arrows or drag)';
+  $('kSub').textContent = 'Slide the colour into its corner';
   $('kentoSnap').classList.remove('show');
   $('kentoBox').classList.add('show');
   $('bJump').classList.add('hidden');
@@ -1017,7 +1017,7 @@ function step(now) {
       const du = Math.abs(G.player.u - p.info.u);
       const dv = Math.abs(G.player.v - p.info.v);
       const dy = Math.abs(G.player.jumpY - p.info.jumpH);
-      if (du < 0.036 && dv < 0.075 && dy < 0.34) {
+      if (du < 0.036 && dv < 0.075 && dy < 1.6) {      /* the red block hangs high: walking under it is enough, leaping is for the fun of it */
         p.taken = true;
         p.popT = 0.45;
         startRegister(p.info.index);
@@ -1040,20 +1040,20 @@ function step(now) {
     if (keys.has('ArrowRight') || keys.has('KeyD')) rx += 1;
     if (keys.has('ArrowUp')    || keys.has('KeyW')) ry -= 1;
     if (keys.has('ArrowDown')  || keys.has('KeyS')) ry += 1;
-    const rSpeed = 0.022;
+    const rSpeed = 0.045;
     G.regOffset.x = clamp(G.regOffset.x + rx * rSpeed * dt, -0.05, 0.05);
     G.regOffset.y = clamp(G.regOffset.y + ry * rSpeed * dt, -0.04, 0.04);
 
     /* Gentle magnetic feel once very close, then snap cleanly into register! */
     const dist = G.regOffset.length();
-    if (dist < 0.008 && dist > 0.0001 && rx === 0 && ry === 0 && !drag.active) {
-      G.regOffset.multiplyScalar(Math.max(0, 1 - dt * 2.2));
+    if (dist < 0.022 || G.regTime > 7) {      /* a generous pull: near enough is good enough, and after seven seconds it settles by itself */
+      G.regOffset.multiplyScalar(Math.max(0, 1 - dt * 4.5));
     }
     sharedUniforms.uRegOffset.value.copy(G.regOffset);
     drawKentoDiagram();
 
-    if (G.regTime > 5.5) $('kentoSnap').classList.add('show');
-    if (G.regOffset.length() < 0.0042) {
+    if (G.regTime > 2.5) $('kentoSnap').classList.add('show');
+    if (G.regOffset.length() < 0.008) {
       lockRegister();
     }
   }

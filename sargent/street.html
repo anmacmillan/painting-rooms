@@ -453,7 +453,7 @@ function update(dt) {
     if (playing) for (const L of LAN) { if (L.lit) continue; const d = Math.hypot(L.x - me.x, L.z - me.z); if (d < nd) { nd = d; near = L; }
       if (L.high && d < 2.6 && !hintHigh && !me.air) { hintHigh = true; note('This one hangs high. Leap for it!', 4); } }
     if (playing) for (const L of LAN) { if (L.lit) continue;                                      // one flame, one lantern: only the nearest takes it
-      if (L === near && (L.high ? nd < 1.7 && me.y - L.gy > 0.5 : nd < 2.7)) { L.prog += dt * (L.high ? 3.5 : 6); doing = 'light'; if (L.prog >= 1) lightUp(L.id, 'me'); } else L.prog = Math.max(0, L.prog - dt * 0.5); }
+      if (L === near && (L.high ? nd < 1.7 && me.y - L.gy > 0.5 : nd < (TOTAL - litCount() < 3 ? 4.6 : 2.7))) {      /* the last two are easier to reach: hunting for one lantern is no fun */ L.prog += dt * (L.high ? 3.5 : 6); doing = 'light'; if (L.prog >= 1) lightUp(L.id, 'me'); } else L.prog = Math.max(0, L.prog - dt * 0.5); }
     const sk = $('seek'); if (playing && near && nd > 5) { const b = Math.atan2(near.x - me.x, -(near.z - me.z)); sk.style.transform = `rotate(${wrap(b - me.yaw)}rad)`; sk.classList.add('show'); } else sk.classList.remove('show');
 
     // ---- the other sister
