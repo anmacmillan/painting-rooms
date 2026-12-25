@@ -238,17 +238,27 @@ function draw() { const H = 1000, Wd = H * innerWidth / innerHeight, cx = 712; c
   const wat = scene.children.filter(o => o.name === 'water'); wat.forEach(o => o.visible = false); U.uClip.value = 0; ren.setRenderTarget(refl); ren.clear(); ren.render(scene, rcam);
   wat.forEach(o => o.visible = true); U.uClip.value = -99; ren.setRenderTarget(rt); ren.clear(); ren.render(scene, cam); ren.setRenderTarget(null); ren.render(ps, cam); }
 addEventListener('resize', size); addEventListener('pointermove', e => { mx = e.clientX / innerWidth * 2 - 1; my = 1 - e.clientY / innerHeight * 2; need = 1; });
-/* twenty seconds: from out on the river to the exact spot where he stood, then the canvas itself */
-const RIDE = 20, still = Q.has('still') || matchMedia('(prefers-reduced-motion: reduce)').matches, pic = document.getElementById('pic'), cap = document.getElementById('cap'), veil = document.getElementById('veil');
+/* about half a minute: from out on the river to the exact spot where he stood, then the canvas itself */
+const RIDE = 27, still = Q.has('still') || matchMedia('(prefers-reduced-motion: reduce)').matches, pic = document.getElementById('pic'), cap = document.getElementById('cap'), veil = document.getElementById('veil');
 const ease = t => t * t * t * (t * (t * 6 - 15) + 10), sm = (a, b, x) => { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 function placePicture(k) { const h = innerHeight, u = h / 1000, W0 = 1400 * u, H0 = 1058 * u, x0 = innerWidth / 2 - 712 * u, y0 = -28 * u, fit = Math.min(.84 * h / H0, .9 * innerWidth / W0), z = mix(1, fit, k);
   pic.style.width = W0 + 'px'; pic.style.height = H0 + 'px'; pic.style.transform = `translate(${mix(x0, (innerWidth - W0 * fit) / 2, k)}px,${mix(y0, (h - H0 * fit) * .42, k)}px) scale(${z})`; }
 function pose(t) { const p = cl(t / RIDE), e = mix(p, ease(p), .72), q = 1 - e; gx = -1.5 * q - .25 * Math.sin(p * 3.1416); gz = 5 * q; gy = EYE - .28 * q + .025 * Math.sin(t * 1.1) * (1 - sm(.8, 1, p)); calm = 1 - sm(.7, .97, p); U.uT.value = t;
-  veil.style.opacity = 1 - sm(0, 2, t) + sm(RIDE + 5.5, RIDE + 8.5, t); pic.style.opacity = sm(RIDE + .4, RIDE + 3.6, t); placePicture(sm(RIDE + 5.5, RIDE + 10, t)); cap.style.opacity = sm(RIDE + 9, RIDE + 11, t); }
+  veil.style.opacity = .45 * (1 - sm(0, 1.8, t)) + sm(RIDE + 4, RIDE + 7, t); pic.style.opacity = sm(RIDE + .4, RIDE + 3.6, t); placePicture(sm(RIDE + 4, RIDE + 10, t)); cap.style.opacity = sm(RIDE + 18, RIDE + 20, t); speak(t); }
+// an imagined memoir: the facts are sourced in research/FINDINGS.md, the words are ours
+const LINES = [[2, 'It was the summer of 1869. I had no money, and no name. I had Renoir, at the next easel.'], [11, 'We came here to paint light on moving water. It would not keep still for us, so the brush learned to hurry.'],
+  [19.8, 'I called these my bad sketches. The real picture, I said, was only a dream.'], [32, 'My Camille was alive that summer. She was at home nearby, with our little boy.'], [39.2, 'She had ten years left. And I was here, looking at the light.']];
+const say = document.getElementById('say'), words = say.querySelector('p'), door = document.getElementById('door'); let ac = null, voices = null, playing = [], began = false;
+const loadVoices = () => Promise.all(LINES.map((_, i) => fetch(`still/voice${i + 1}.mp3`).then(r => r.arrayBuffer()))); const raw = loadVoices().catch(() => null);
+function speak(t) { let i = -1; LINES.forEach((l, k) => { if (t >= l[0]) i = k; }); const len = i < 0 ? 0 : (voices?.[i]?.duration ?? 7), a = i < 0 ? 0 : sm(0, .7, t - LINES[i][0]) * (1 - sm(len + .3, len + 1.2, t - LINES[i][0])); say.style.opacity = a; say.classList.toggle('hung', t > RIDE + 3.5); if (i >= 0 && words.textContent !== LINES[i][1]) words.textContent = LINES[i][1]; }
+async function begin() { began = true; door.classList.add('gone'); playing.forEach(p => { try { p.stop(); } catch { } }); playing = []; start = performance.now(); const mine = start;
+  try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); const r = await raw; voices ??= r && await Promise.all(r.map(b => ac.decodeAudioData(b)));
+    if (!voices || mine !== start) return; const t = (performance.now() - start) / 1000; LINES.forEach(([at], i) => { const n = ac.createBufferSource(); n.buffer = voices[i]; n.connect(ac.destination); if (at >= t) { n.start(ac.currentTime + at - t); playing.push(n); } }); window.__sched = playing.length; } catch (e) { console.warn('no narration', e); } }
+door.querySelector('button').addEventListener('click', e => { e.stopPropagation(); begin(); });
 size(); let start = performance.now(), last = start, slow = 0; const fixed = Q.has('t') ? +Q.get('t') : null;
-document.addEventListener('click', () => { if ((performance.now() - start) / 1000 > RIDE + 9) start = performance.now(); });
+document.addEventListener('click', () => { if ((performance.now() - start) / 1000 > RIDE + 18) begin(); });
 (function loop() { requestAnimationFrame(loop); const now = performance.now(), dt = now - last; last = now;
-  if (still) { veil.style.opacity = 0; if (LIVE) { U.uT.value = (now - start) / 1000; need = 1; } } else { const t = fixed ?? (now - start) / 1000; pose(t); need = t < RIDE + 9 || fixed !== null;
+  if (still) { door.classList.add('gone'); veil.style.opacity = 0; if (LIVE) { U.uT.value = (now - start) / 1000; need = 1; } } else { const t = fixed ?? (began ? (now - start) / 1000 : 0); if (fixed !== null) door.classList.add('gone'); pose(t); if (!began && fixed === null) { veil.style.opacity = .45; } need = t < RIDE + 8 || fixed !== null;
     if (t > 1 && t < RIDE) { slow = slow * .95 + (dt > 42 ? .05 : 0); if (slow > .5 && scale > 1) { scale = Math.max(1, scale - .35); slow = 0; size(); } } }
   if (need) { need = 0; draw(); window.__ready = true; } })();
 window.__info = () => ({ strokes: S.p.length / 3, scale, gz });
