@@ -716,7 +716,7 @@ function update(dt) {
       for (const a of st.actors) { if (a.me) continue; a.H.visible = true; const k = act ? sstep(0, 2.2, wpT) : 0, y = mix(hAt(a.idleAt[0], a.idleAt[1]), st.y0 + (a.lift || 0), k); a.H.position.set(mix(a.idleAt[0], a.slot[0], k), y, mix(a.idleAt[1], a.slot[1], k)); poseActor(a, act && k > 0.05 && k < 0.95); } }
     if (state === 'way') { const st = wp, E = st.end ? 5.5 : 0; wpT += dt * 1.8 * MAKE(); if (RUN.tap() && !st.end && wpT > 4.8 && wpT < 11.2) wpT = 11.2;      /* a tap puts the picture away */
       const hold = window.__road.holdStage; if (hold) wpT = Math.min(wpT, E + (hold === 2 ? 6.3 : 4.3));
-      if (!brush && wpT - E > 3.7) { brush = 1; BR.start(st.end ? 'The last picture! Paint it with your finger' : ['Paint the marble with your finger!', 'Brush the colours on!', 'Every carving was painted. Your turn!'][stageI % 3]); }
+      if (!brush && wpT - E > 3.0) { brush = 2; [5, 7, 9, 12].forEach((n, i) => SND.bell(n, .07, i * .09)); }      /* the carving stands before her in all its colours; her one act is to wash them away */
       if (brush === 1) { wpT = E + 3.75; if (BR.done) { brush = 2; if (BR.mine) SC.gain(80, 'You painted the marble!'); [5, 7, 9, 12].forEach((n, i) => SND.bell(n, .07, i * .09)); } }
       if (brush === 2 && wpT - E > 4.62) { brush = 3; $('warn').textContent = 'Here is the real carving…'; $('warn').classList.add('show'); warnT = time + 2.6; }
       const t = wpT - E;      // the last staging opens on the temple front and the gold inside it, and only then draws up its five figures
@@ -752,7 +752,7 @@ function draw() {
   let reliefK = 0, bareK = 0; if (BR.dirty) { brT.needsUpdate = true; BR.dirty = false; }
   if (state === 'way' && wp) { const t = wpT - (wp.end ? 5.5 : 0); reliefK = sstep(1.4, 3.4, t); bareK = sstep(4.6, 6.2, t); }
   renderer.setRenderTarget(target); renderer.render(scene, camera); renderer.setRenderTarget(null);
-  REL.uniforms.uMask.value = state === 'way' && wp && brush < 2 ? sstep(1.4, 2.2, wpT - (wp.end ? 5.5 : 0)) : 0;
+  REL.uniforms.uMask.value = state === 'way' && wp && false ? 1 : 0;
   REL.update(camera, time, pw, ph, reliefK, bareK);
   renderer.render(postScene, postCam);
 }

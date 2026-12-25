@@ -436,6 +436,7 @@ function update(dt) {
     let turn = (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') || keys.has('KeyQ') ? 1 : 0) + stick.dx, go = (keys.has('ArrowUp') || keys.has('KeyW') || keys.has('KeyZ') ? 1 : 0) - (keys.has('ArrowDown') || keys.has('KeyS') ? 0.5 : 0) - stick.dy;
     turn = clamp(turn, -1, 1); go = clamp(go, -0.5, 1); if (!playing) { turn = 0; go = 0; }
     let lead = null; if (playing) { let bd = 1e9; for (const L of LAN) if (!L.lit) { const d = Math.hypot(L.x - me.x, L.z - me.z); if (d < bd) { bd = d; lead = L; } } if (lead && lead.high && bd < 1.9 && go > .3 && !me.air) held.auto = .25; } held.auto = Math.max(0, (held.auto || 0) - dt);
+    if (playing && !seenMother && myLit >= 3) lead = MOTHER;      /* a few lanterns in, she runs to her mother at the door, whose portrait he painted too */
     if (playing && !lead) { const sp = SPOT[who]; if (Math.hypot(sp.x - me.x, sp.z - me.z) > .8) lead = sp; else go = 0; }
     const ld = LD.step(me, lead, turn, go, dt); me.yaw += turn * 2.5 * dt * (me.air ? 0.6 : 1) + ld.yaw;
     const fx = Math.sin(me.yaw), fz = -Math.cos(me.yaw);
@@ -484,7 +485,7 @@ function update(dt) {
       if (m && allL && inMe && inSis) { paint = Math.min(1, paint + dt / POSE_S); if (!paintedThisEve) { paintedThisEve = true; SC.keep('mauve', { title: 'Evenings of mauve light: a few minutes of painting in each', emoji: '🏮' }); } }
       else if (m && allL && time > poseNag) { poseNag = time + 6; say(painter, inMe ? 'Where is your sister? To her place, quick!' : 'To your place among the lilies! It will not last.', 3.5); }
       for (const w of ['dolly', 'polly']) RINGS[w].material.opacity = allL ? (w === who ? 0.6 + 0.35 * Math.sin(time * 4) : 0.3) * (m ? 1 : 0.5) : 0;
-      const n = litCount(), pc = Math.round(paint * 100); let g = !allL ? (m ? `Quick, the light is right! Lanterns: <b>${n} of ${TOTAL}</b>` : `Run past the lanterns to light them · <b>${n} of ${TOTAL}</b>`) : !m ? (inMe ? 'Stand still… here comes the light!' : 'Now run to the bright ring') : `Stand still while he paints! <b>${pc}%</b>`; if (evening > 1) g += ` · evening ${evening}`;
+      const n = litCount(), pc = Math.round(paint * 100); let g = !allL ? (m ? `Quick, the light is right! Lanterns: <b>${n} of ${TOTAL}</b>` : `Run past the lanterns to light them · <b>${n} of ${TOTAL}</b>`) : !m ? (inMe ? 'Stand still… here comes the light!' : 'Now run to the bright ring') : inMe ? `Stand still while he paints! <b>${pc}%</b>` : 'The light is here! Quick, to the bright ring!'; if (evening > 1) g += ` · evening ${evening}`;
       const e = $('goal'); e.style.display = 'block'; if (e.dataset.g !== g) { e.dataset.g = g; e.innerHTML = '➜ ' + g; }
     } else { RINGS.dolly.material.opacity = RINGS.polly.material.opacity = 0; $('goal').style.display = 'none'; }
 
