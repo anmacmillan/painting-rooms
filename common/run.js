@@ -20,4 +20,4 @@ window.RUN = o => {
       return { yaw, k: (1 + b * (max - 1)) * (zip ? 1.4 : 1), turn: 1 - b * .35 };
     } };
 };
-RUN.tap = window.__tap;      // true once, just after a fresh tap
+RUN.tap = () => window.__go > performance.now() || window.__tap();      // true once, just after a fresh tap
