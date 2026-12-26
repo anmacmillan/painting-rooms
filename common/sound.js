@@ -95,7 +95,7 @@ window.Sound = (() => {
       windGain.gain.setTargetAtTime(Math.min(0.05, (wind || 0) * 0.05), now, 0.25);
       windBand.frequency.setTargetAtTime(380 + (wind || 0) * 500, now, 0.3);
     },
-    bell(i, vol, delay) { if (scale.length) bellAt(scale[Math.max(0, Math.min(scale.length - 1, i))], vol || 0.06, delay); },
+    bell(i, vol, delay) { if (scale.length) bellAt(scale[Math.max(0, Math.min(scale.length - 1, Math.round(i) || 0))], vol || 0.06, delay); },
     puff(vol) { burst(vol || 0.03, 0.09, 'lowpass', 900, 250, 1); },
     whoosh(vol) { burst(vol || 0.08, 0.32, 'bandpass', 260, 800, 0.9); },
     hiss() { burst(0.09, 0.7, 'highpass', 3200, 5200, 3); },

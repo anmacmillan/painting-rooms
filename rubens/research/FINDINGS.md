@@ -152,3 +152,9 @@ For 1612 itself: nothing read names an assistant or a task for that year (as rec
 ## The pots of colour (added 26 Dec 2026)
 
 Three pots stand across the street, the master calls for one in Dutch, and at each picture she chooses a pot for the part that glows. Named only by plain colour (rood, blauw, wit, paars, oranje). A search on 26 Dec 2026 found no readable source for the pigments of these three pictures: the place to look is KIK-IRPA Bulletin 24 (1992), "Peter Paul Rubens's Elevation of the Cross: Study, Examination and Treatment" (https://kikirpa.be/en/publications/bulletin-24-1992), of which only the contents page was seen. So no pigment is named in the game. Brown first and the brightest white last is given as his general manner, not as a finding about these panels. The masks of the painted parts (`images/p_*.png`) were cut by hand and by colour from the photographs.
+
+## A different job at each picture (added 26 Dec 2026)
+
+- Descent: one stroke down the white cloth, from hand to hand (what the picture itself shows).
+- Raising: she hauls a rope and the picture comes upright as its colours come in. That the picture shows men hauling a cross upright is the picture's own subject; her rope, and the tilting, are the game's.
+- On the road: handcarts to weave round (carts attested, PLAN1565) and baskets of fish to leap (a fish market on the quay is attested; baskets left in the road are the game's).

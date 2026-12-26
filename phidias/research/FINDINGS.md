@@ -345,3 +345,11 @@ Simplified: the blue wall and the painted figures appear in every staging as bef
 ## The pots across the road (added 26 Dec 2026)
 
 Pots of colour stand across the road and she may take any of them; each carving is then painted by her finger, on the photograph, in the colours she chose. No choice is wrong, because the frieze figures' colours are not known. Her wall is then compared with the museum's inference, a blue ground (section C), and the paint fades away. Purple was found in traces in 2023 (KCL); gold paint is the game's own. "For her festival, Athens gave its goddess a new dress. Girls helped to weave it": section on the peplos and the arrhephoroi above.
+
+## A different job at each carving (added 26 Dec 2026)
+
+- Horsemen: she draws bronze bridles back on. Known: the horses' bridle attachments were bronze and the drill holes survive (section on metal attachments). The line she traces, from mouth to hand, is the game's.
+- Cattle: a lamp in the dark. Known: the relief does not exceed about 6 cm. The night, the lamp and the hunt for faces are the game's.
+- Girls: patterns stamped on the dresses. Patterns on garments are reported for the pediment figures (2023 study), not found for the frieze: the game extends it, and the patterns are invented.
+- The folded cloth: she weaves it. Known: the robe was decorated with the battle of the gods and the giants. The little figures and borders are the game's.
+- On the road: weaving through riders, leaping blocks of marble, and the arrows of the last sprint are the game's own.
