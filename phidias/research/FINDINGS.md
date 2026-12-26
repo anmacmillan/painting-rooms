@@ -341,3 +341,7 @@ What `street.html` now makes her do: before each of the three stagings on the ro
 | Colour-grinders at the wayside, pots, a brush, the errand, every word; that painting went on during the procession | Invented | the game's own |
 
 Simplified: the blue wall and the painted figures appear in every staging as before, whatever pot she has just brought; the pots gate the stagings but do not change what each one shows. Plutarch's list of trades for the building programme includes the painter (12.6, above), which is the only support for painters on the hill.
+
+## The pots across the road (added 26 Dec 2026)
+
+The wayside colour-grinder's single pot is now three pots across the road, blue, brown and yellow being the ones called for, and each carving is painted by her finger on the photograph before the paint fades away. The blue ground is the museum's inference (section C). The red cloaks, brown cattle, yellow dresses and yellow peplos are the game's guesses; the end card says so. "For her festival, Athens gave its goddess a new dress. Girls helped to weave it": section on the peplos and the arrhephoroi above.

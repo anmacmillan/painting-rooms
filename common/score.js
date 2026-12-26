@@ -138,7 +138,7 @@ export function makeScore(o) {
   const gm = () => Math.min(4, mult * (power.laurel > 0 || power.rush > 0 ? 2 : 1));
   let pts = 0, got = 0, leaps = 0, seen = new Set(), clock = 0, running = false, toastT = 0, lastS = 0, streak = 0, lastGain = -9, mult = 1, goldRun = 0;
   const flow = n => { streak = clock - lastGain < 3.2 ? streak + n : n; lastGain = clock; const m = 1 + Math.min(3, Math.floor(streak / 4)); if (m > mult) say(`×${m}  keep it flowing!`); mult = m; };
-  const lose = (n, msg) => { if (n > 0 && typeof fly === 'function') fly('−' + n, true); pts = Math.max(0, pts - n); streak = 0; mult = 1; say(msg); show(); hud.classList.remove('hurt'); void hud.offsetWidth; hud.classList.add('hurt'); if (SND && SND.puff) SND.puff(0.12); };
+  const lose = (n, msg) => { if (o.stake && n > 0) { const m = Math.max(n, 5 * Math.round(pts * .04 / 5)); msg = msg.replace('−' + n, '−' + m) + (mult > 1 ? ` Your ×${mult} is gone` : ''); n = m; } if (n > 0 && typeof fly === 'function') fly('−' + n, true); pts = Math.max(0, pts - n); streak = 0; mult = 1; say(msg); show(); hud.classList.remove('hurt'); void hud.offsetWidth; hud.classList.add('hurt'); if (SND && SND.puff) SND.puff(0.12); };
   hud.innerHTML = '<span class="coin"></span><span class="n">0</span><span><span id="scWho"></span><small class="p"></small><small class="c"></small></span>';
   { const home = document.createElement('span'); home.id = 'scHome'; home.textContent = '\u2302'; home.title = 'Save and go back to the map'; home.style.cssText = 'pointer-events:auto;cursor:pointer;font-style:normal;font-size:1.7em;line-height:1;margin-left:.5em;padding:.05em .3em;border-left:1px solid rgba(242,200,101,.45);color:#ffe9a0'; hud.appendChild(home); let armed = 0;
     home.addEventListener('click', async e => { e.stopPropagation(); if (Date.now() - armed > 3500) { armed = Date.now(); home.textContent = 'Map?'; home.style.fontSize = '1em'; setTimeout(() => { if (Date.now() - armed >= 3400) { home.textContent = '\u2302'; home.style.fontSize = '1.7em'; } }, 3500); return; }
@@ -194,7 +194,7 @@ export function makeScore(o) {
     if (ROLL && ROLL.on) { ROLL.s -= dt * 5; const [x, z, p] = spot(ROLL.s, ROLL.off), y = o.groundY(x, z), d = Math.hypot(me.x - x, me.z - z), hop = d > 7 ? Math.abs(Math.sin(ROLL.s * .55)) * 1.1 : 0; if (alt > 4) { ROLL.on = false; ROLL.g.visible = false; ROLL.wait = 5; }
       ROLL.g.position.set(x, y + ROLL.R * 1.45 + hop, z); ROLL.bang.position.y = 1.25; ROLL.bang.scale.setScalar(Math.min(1.5, .5 + d * .05)); ROLL.bang.visible = d > 5; ROLL.g.rotation.y = Math.atan2(-p.dx, -p.dz); ROLL.spin.rotation.x += dt * 5 / ROLL.R; ROLL.ring.position.y = .06 - ROLL.R - hop / 1.45; ROLL.ring.material.opacity = d < 16 ? .55 + .4 * Math.sin(time * 14) : .25;
       if (d < 1.7) ROLL.near = Math.min(ROLL.near, d); if (d < 1.05 && !ROLL.hit) { if (alt > .5) ROLL.over = true; else { ROLL.hit = true; stumble = true; lose(10, `Bump! −10. Leap the ${ROLL.word.toLowerCase()}!`); } }
-      if (ROLL.s < s - 2.5) { ROLL.on = false; ROLL.g.visible = false; ROLL.wait = 5 + Math.random() * 3; if (!ROLL.hit) { const [w, n] = ROLL.over ? ['Leapt it!', 30] : ROLL.near < 1.7 ? ['Close shave!', 40] : ['Dodged!', 15]; if (ROLL.over) leaps++; flow(3); const gain = n * gm(); pts += gain; say(`+${gain}  ${w}`); show(); bump(gain); if (SND && SND.bell) { SND.bell(9, 0.07); SND.bell(13, 0.06, 0.08); } } } }
+      if (ROLL.s < s - 2.5) { ROLL.on = false; ROLL.g.visible = false; ROLL.wait = 5 + Math.random() * 3; if (!ROLL.hit) { const [w, n] = ROLL.over ? ['Leapt it!', 30] : ROLL.near < 1.7 ? ['Close shave!', 40] : ['Dodged!', 15]; if (ROLL.over) leaps++; if (o.stake && w !== 'Dodged!') window.__zip = performance.now() + 1100; flow(3); const gain = n * gm(); pts += gain; say(`+${gain}  ${w}`); show(); bump(gain); if (SND && SND.bell) { SND.bell(9, 0.07); SND.bell(13, 0.06, 0.08); } } } }
     for (const q of slops) {
       const ds = q.s - s, d = Math.hypot(me.x - q.x, me.z - q.z);
       if (q.state === 'idle' && ds > 2.5 && ds < 12 && d < 14) { q.state = 'warn'; q.t = 0; q.near = false; q.pail.visible = true; say(o.cry || '“Mind below!”'); if (SND && SND.bell) SND.bell(2, 0.05); }
@@ -263,6 +263,6 @@ export function makeScore(o) {
   }
   // for a level's own events (a leap between carriages, a fall): the same score, streak, sound and display
   const gain = (n, label, steps = 1) => { if (!running) return; flow(steps); const g = n * gm(); pts += g; say(`+${g}  ${label}`); show(); bump(g); if (SND && SND.bell) { SND.bell(8, 0.07); SND.bell(11, 0.06, 0.1); } };
-  const penalty = (n, label) => { if (running) lose(n, `${label} −${n}`); };
-  const api = { start, award, update, finish, gain, keep, lose: penalty, get points() { return pts; }, picks, ditches, hurdles, slops, lines, drunks, powers, roll: ROLL }; window.__sc = api; return api;
+  const penalty = (n, label) => { if (running) lose(n, `${label} −${n}`); }, miss = label => { if (running) lose(0, label); };
+  const api = { start, award, update, finish, gain, keep, miss, lose: penalty, get points() { return pts; }, picks, ditches, hurdles, slops, lines, drunks, powers, roll: ROLL }; window.__sc = api; return api;
 }

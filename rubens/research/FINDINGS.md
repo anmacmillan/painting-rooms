@@ -148,3 +148,7 @@ What `street.html` now makes her do: in St Walburga's the Raising stands behind 
 | The marked-out state of the panel | Drawn by the game: an edge filter over `images/raising.jpg`, dark lines on an ochre ground. No source describes what the marking-out looked like | the game's own |
 
 For 1612 itself: nothing read names an assistant or a task for that year (as recorded above, "names, tasks U"). The process is attested for the Raising (1610–11), which is why the mechanic is set at that picture and not at the Descent. The English Wikipedia page fetched for the Descent (`teach/en_The_Descent_from_the_Cross_Rubens.json`) is a disambiguation stub and gave nothing.
+
+## The pots of colour (added 26 Dec 2026)
+
+Three pots stand across the street, the master calls for one in Dutch, and at each picture she chooses a pot for the part that glows. Named only by plain colour (rood, blauw, wit, paars, oranje). A search on 26 Dec 2026 found no readable source for the pigments of these three pictures: the place to look is KIK-IRPA Bulletin 24 (1992), "Peter Paul Rubens's Elevation of the Cross: Study, Examination and Treatment" (https://kikirpa.be/en/publications/bulletin-24-1992), of which only the contents page was seen. So no pigment is named in the game. Brown first and the brightest white last is given as his general manner, not as a finding about these panels. The masks of the painted parts (`images/m_*.png`) were cut by hand and by colour from the photographs.
